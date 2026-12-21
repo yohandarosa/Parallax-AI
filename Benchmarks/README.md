@@ -46,6 +46,30 @@ Use the same phone, orientation, resolution, refresh settings and build options.
 
 To test a framework speed claim, keep the same star shader, camera, inputs, text, visual effects and animation timeline. Build a second implementation with a UIKit or SwiftUI overlay, alternate the order of the variants, and include UI layout and compositing in the comparison. The current benchmark isolates the cost of layers **within ZeroKit**. It cannot establish a framework speedup, battery savings or sustained iPhone FPS.
 
+## What does SwiftUI Canvas cost?
+
+I used one [SwiftUI Canvas](https://developer.apple.com/documentation/swiftui/canvas) to draw the real Gaia catalog on the M4 Pro. The [benchmark](Canvas.swift) runs natively on macOS, outside the app. It measures the CPU work involved in projecting the catalog and describing the visible stars as paths. It also measures how long [ImageRenderer](https://developer.apple.com/documentation/swiftui/imagerenderer) takes to deliver a bitmap, including the preceding work.
+
+| Sources | Drawing strategy | Visible centers¹ | Projection + callback p50 (ms) | p95 (ms) | Total through bitmap readback p50 (ms) |
+|---:|:---|---:|---:|---:|---:|
+| 300,000 | Individual fills | 39,566 | 7.296 / 7.303 | 7.650 / 7.957 | 44.815 / 44.950 |
+| 300,000 | 256 dots per path | 39,566 | 4.349 / 4.381 | 4.615 / 4.981 | 77.762 / 78.115 |
+| 331,312 | Individual fills | 43,127 | 7.989 / 7.962 | 8.639 / 8.335 | 48.791 / 48.681 |
+| 331,312 | 256 dots per path | 43,127 | 4.745 / 4.808 | 5.194 / 5.052 | 84.394 / 84.889 |
+
+¹ Rounded median. Timing pairs show the [first run](Results/canvas-m4-pro.csv) and [repeat](Results/canvas-m4-pro-repeat.csv). Each combination has five warmups and 30 timed samples per run. Drawing order alternates each frame. Both runs use optimized Swift with whole-module optimization.
+
+- **Input.** The app's [camera and projection](../App/Catalog/Stars.swift) scan either the nearest 300,000 sources or the full catalog. Yaw advances by 0.003 radians per sample. Both strategies use the same poses, a 390 × 844 point viewport at 2× and white circles one point across. Color, glow, glass, labels and AI are excluded. Grouping paths can change the coverage of overlapping edges.
+- **Projection + callback.** For each sample, add CPU projection, culling and rectangle allocation time to time inside the Canvas drawing closure. At 300,000 sources projection alone took 2.63–2.66 ms at the median. Grouping circles reduced the combined median by about 40%. The p95 is the 29th of 30 sorted samples.
+- **Bitmap export.** The last column also includes SwiftUI view and renderer creation, rasterization and image data access. Grouping was slower overall in this path. These export times cannot predict live frame rates.
+- **Comparison boundary.** The simulator Metal trace measures CPU encoding for a fixed camera and leaves projection to the GPU. The Canvas test moves the camera and exports pixels on macOS. Dividing those timings would conflate the rendering algorithm, measurement boundaries and platform. To isolate ZeroKit, keep the same Metal renderer and compare the two UI overlays on one device.
+
+```bash
+python3 Benchmarks/canvas.py                          # Check both recorded runs
+bash Benchmarks/canvas.sh > /tmp/parallax-canvas.csv  # New run on macOS
+python3 Benchmarks/canvas.py /tmp/parallax-canvas.csv
+```
+
 ## How long does a decision take?
 
 ```bash

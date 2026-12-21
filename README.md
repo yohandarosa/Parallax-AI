@@ -104,6 +104,8 @@ Each pair shows the [first run](Benchmarks/Results/frames-simulator.csv) and [re
 
 **Why ZeroKit?** The same Metal compositor draws the sky, samples it for glass and draws the controls. At full range the flat overlay added three draws, and switching to glass added seven more. These are costs within ZeroKit. CPU encoding varied across runs. A speed comparison with UIKit or SwiftUI needs an equivalent second implementation and measurements on physical hardware.
 
+**What about SwiftUI?** I also tested [one SwiftUI Canvas](Benchmarks/README.md#what-does-swiftui-canvas-cost) on the M4 Pro. With **300,000 Gaia sources**, around 39,566 landed in the viewport. Projecting the catalog on the CPU and issuing drawing commands took **7.3 ms** per sample with individual circles and **4.4 ms** with grouped paths at the median. Grouping made the complete bitmap export slower. The test measures offscreen drawing on macOS, so it cannot establish a live iPhone FPS advantage for ZeroKit.
+
 In a separate **native macOS** benchmark on the same M4 Pro, the full search took **5.98 ms** and tap picking took **1.91 ms**. A complete guide decision took **46.64 ms** including search, feature extraction, Q8 inference and session ranking. Each figure is the median of 40 warm trials.
 
 [Reproduce the measurements](Benchmarks/README.md) · [ZeroKit integration](Vendor/ZeroKit/README.md) · [Frame sampler](App/Rendering/FrameBenchmark.swift)
@@ -162,6 +164,7 @@ bash Tools/check-session.sh   # Guide decisions and feedback
 bash Training/replay.sh       # Swift vs. frozen PyTorch scores
 bash Benchmarks/run.sh        # Native Swift timings
 python3 Benchmarks/frames.py  # Validate the two simulator traces
+python3 Benchmarks/canvas.py  # Validate the SwiftUI Canvas runs
 ```
 
 [ZeroKit MIT license](Vendor/ZeroKit/LICENSE) · [Modified Gemma notice](Data/NOTICE.txt) · [Gemma terms](https://ai.google.dev/gemma/terms) · [SIMBAD attribution](Docs/Reference.md#sources-et-reproductibilité)
