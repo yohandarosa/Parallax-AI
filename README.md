@@ -18,22 +18,36 @@
 
 <p align="center">
   <a href="Docs/Media/Parallax-TRAPPIST-1.mp4"><strong>Watch the flight to TRAPPIST-1</strong></a> ·
+  <a href="#the-on-device-ai-guide">On-device AI</a> ·
   <a href="Benchmarks/README.md">Benchmarks</a> ·
   <a href="Docs/Reference.md">Field guide &amp; credits</a> ·
   <a href="#run-it">Run it</a>
 </p>
 
-## One button for 331,312 possible destinations
+## The on-device AI guide
 
-Pinch through the solar neighborhood yourself, or tap **Explore with AI**. A point of light drifts into the center of the screen. As the camera pulls back, the same star lights up a planetary system. Touch the sky and take over.
+Tap **Explore with AI**. The camera centers on a star, moves in close and pulls back to reveal its planets. Spend time inspecting systems and the guide learns to favor them. Open **Settings → AI Inspector** to see how it chose the next stop.
 
-**Where to go.** A background search scans the entire [Gaia index](App/AI/SessionGuide.swift), even when the map shows only the nearest 310 sources. It shortlists up to 11 distinct targets. Nearby stars, unusual colors, planet hosts and a random discovery compete for the next stop.
+### Training a model to choose the next view
 
-**What to show.** A [FunctionGemma 270M](App/AI/GuideModel.swift) reranker scores each action in eight tokens. Swift combines those scores with the available measurements and your preferences. Inspect a few systems and the guide learns to favor planets. Leave quickly and it can change course.
+I framed exploration as a ranking problem. Swift searches **331,312 Gaia sources** and proposes up to **11 destinations**, even when the map displays only the nearest 310. Each [candidate](App/AI/GuideFeatures.swift) becomes eight tokens describing the action, its strength, distance, brightness contrast and repetition. FunctionGemma scores it using the difference between the final **Yes** and **No** logits. Swift maps the winning action back to an existing catalog ID and its measurements.
 
-**How to present it.** The guide selects a topic, framing and comparison. Swift fills the panel with catalog values and moves the camera. Open **Settings → AI Inspector** to see the candidate count, decision time and feedback behind a visit.
+I [trained a rank-8 LoRA adapter](Training/train.py) on the last MLP projection of FunctionGemma 270M IT. Caching frozen activations let me update just **21,504 parameters**. The [12,000 scenarios](Training/Dataset.swift) pair real observations with scripted navigation preferences. Training, validation and test sets use disjoint Gaia IDs.
 
-Only **21,504 parameters** were trained in the rank-8 LoRA adapter. On 600 held-out stellar choices, agreement with the scripted teacher rose from **37.83% to 74.67%** after adaptation and quantization. During exploration the weights stay fixed. An eight-feature LinUCB policy learns locally, and only aggregate preferences persist. [Training and limitations](Training/README.md)
+| First choice matching the scripted teacher | Original rules | Base INT8 | LoRA | Shipped INT8 |
+|---|---:|---:|---:|---:|
+| Stellar action · 600 trials | 69.83% | 37.83% | 75.33% | **74.67%** |
+| Planet and comparison metric · 600 trials | — | 21.50% | 61.33% | **61.33%** |
+
+The shipped model matched the teacher on **448 of 600** stellar choices, up from **419** with the original rules. The original planet rules picked only a destination. These [results](Training/Artifacts/metrics.json) measure imitation before personalization. Some encoded inputs recur across splits. Visitor satisfaction remains unmeasured.
+
+### Learning from a visit
+
+An [eight-feature LinUCB policy](App/AI/SessionGuide.swift) updates locally while the model weights stay frozen. A long look, a comparison or a quick exit changes the ranking. Autoplay alone earns no reward. Swift combines the ranking with topic and framing preferences, then selects a camera move and fills the panel from the catalog.
+
+In the [session test](Tests/CheckSession.swift), the same shortlist and model scores lead to different choices. Repeated quick exits shift the guide from planets to stellar size. In a separate session, four positive color interactions steer it toward a light comparison.
+
+[Training notes and limitations](Training/README.md) · [Adapter weights](Training/Artifacts/Parallax-r8.safetensors) · [Session tests](Tests/CheckSession.swift)
 
 ## One Metal draw for the entire star field
 
