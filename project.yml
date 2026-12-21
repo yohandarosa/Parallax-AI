@@ -1,4 +1,4 @@
-name: Parallax
+name: ParallaxAI
 options:
   deploymentTarget:
     iOS: "17.0"
@@ -14,7 +14,7 @@ packages:
   ZeroKit:
     path: Vendor/ZeroKit
 targets:
-  Parallax:
+  Parallax AI:
     platform: iOS
     type: application
     sources:
@@ -34,15 +34,16 @@ targets:
         OTHER_SWIFT_FLAGS: "$(inherited) -Xcc -DACCELERATE_NEW_LAPACK"
         CURRENT_PROJECT_VERSION: "1"
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Parallax AI
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_CADisableMinimumFrameDurationOnPhone: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
 schemes:
-  Parallax:
+  Parallax AI:
     build:
       targets:
-        Parallax: all
+        Parallax AI: all
     run:
       config: Debug

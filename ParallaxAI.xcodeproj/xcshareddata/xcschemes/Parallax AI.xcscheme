@@ -16,9 +16,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "23381A1C861EBCD909849851"
-               BuildableName = "Parallax.app"
-               BlueprintName = "Parallax"
-               ReferencedContainer = "container:Parallax.xcodeproj">
+               BuildableName = "Parallax AI.app"
+               BlueprintName = "Parallax AI"
+               ReferencedContainer = "container:ParallaxAI.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "23381A1C861EBCD909849851"
-            BuildableName = "Parallax.app"
-            BlueprintName = "Parallax"
-            ReferencedContainer = "container:Parallax.xcodeproj">
+            BuildableName = "Parallax AI.app"
+            BlueprintName = "Parallax AI"
+            ReferencedContainer = "container:ParallaxAI.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -56,9 +56,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "23381A1C861EBCD909849851"
-            BuildableName = "Parallax.app"
-            BlueprintName = "Parallax"
-            ReferencedContainer = "container:Parallax.xcodeproj">
+            BuildableName = "Parallax AI.app"
+            BlueprintName = "Parallax AI"
+            ReferencedContainer = "container:ParallaxAI.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -75,9 +75,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "23381A1C861EBCD909849851"
-            BuildableName = "Parallax.app"
-            BlueprintName = "Parallax"
-            ReferencedContainer = "container:Parallax.xcodeproj">
+            BuildableName = "Parallax AI.app"
+            BlueprintName = "Parallax AI"
+            ReferencedContainer = "container:ParallaxAI.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

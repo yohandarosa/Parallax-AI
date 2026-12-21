@@ -70,7 +70,7 @@ extension Intelligence {
 }
 
 enum GuideEngine: String {
-    case parallax = "PARALLAX · LoRA"
+    case parallax = "PARALLAX AI · LoRA"
     case apple = "APPLE INTELLIGENCE"
     case rules = "LOCAL RULES"
 

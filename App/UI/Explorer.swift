@@ -92,7 +92,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             errorView.numberOfLines = 0
             errorView.textAlignment = .center
             errorView.textColor = .white
-            errorView.text = "Parallax\n\n" + "Unable to load the local catalog or renderer."
+            errorView.text = "Parallax AI\n\n" + "Unable to load the local catalog or renderer."
             view = errorView
         }
     }
@@ -1294,13 +1294,13 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             cursorY += dy
             rule(cursorY+7)
             cursorY += 24
-            let engineName = guideEngine == .parallax ? "Parallax" : guideEngine == .apple ? "Apple Intelligence" : "Local rules"
+            let engineName = guideEngine == .parallax ? "Parallax AI" : guideEngine == .apple ? "Apple Intelligence" : "Local rules"
             row("guideEngine","Guide","sparkles",cursorY,dy,engineName)
             row("interest","Guide focus","scope",cursorY+dy,dy,session.focus.rawValue)
             row("debug","Performance & AI","waveform.path.ecg",cursorY+2*dy,dy,toggle:debug)
             row("info","Data & credits","info.circle",cursorY+3*dy,dy)
             row("inspector","AI Inspector","cpu",cursorY+4*dy,dy)
-            section("PARALLAX    /    0.9",bottom-20)
+            section("PARALLAX AI    /    0.9",bottom-20)
             return
         }
         if directory, let visit = world {

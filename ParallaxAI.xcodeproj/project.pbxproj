@@ -70,7 +70,7 @@
 		9329CE0996194E2691FB44EE /* SystemTransition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemTransition.swift; sourceTree = "<group>"; };
 		9830A6F2ABC87CB632CE91F0 /* Intelligence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Intelligence.swift; sourceTree = "<group>"; };
 		9E15C3C6019E775C7F6BDF13 /* Clusters.csv */ = {isa = PBXFileReference; path = Clusters.csv; sourceTree = "<group>"; };
-		ABB9D6A3832FC219798AB5C8 /* Parallax.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Parallax.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		ABB9D6A3832FC219798AB5C8 /* Parallax AI.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "Parallax AI.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		B19A0FACAE7F755C3029AE3E /* Field2.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; path = Field2.bin; sourceTree = "<group>"; };
 		BB2F54500CA385F25914EE10 /* SessionGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionGuide.swift; sourceTree = "<group>"; };
 		C2A319ACE056CBBC4112017D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -145,7 +145,7 @@
 		67FC62C240E6933FFA159398 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				ABB9D6A3832FC219798AB5C8 /* Parallax.app */,
+				ABB9D6A3832FC219798AB5C8 /* Parallax AI.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -221,9 +221,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		23381A1C861EBCD909849851 /* Parallax */ = {
+		23381A1C861EBCD909849851 /* Parallax AI */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 30BE53919E049A99490921F5 /* Build configuration list for PBXNativeTarget "Parallax" */;
+			buildConfigurationList = 30BE53919E049A99490921F5 /* Build configuration list for PBXNativeTarget "Parallax AI" */;
 			buildPhases = (
 				EBD3AE96FAB1C902815C1CAE /* Sources */,
 				A134B0CE627FB738B6FC11C4 /* Resources */,
@@ -233,13 +233,13 @@
 			);
 			dependencies = (
 			);
-			name = Parallax;
+			name = "Parallax AI";
 			packageProductDependencies = (
 				F09FE51C89703E14DBDCFDF5 /* ZeroKitCore */,
 				FA02C155739F899141004A7E /* ZeroKitIOS */,
 			);
-			productName = Parallax;
-			productReference = ABB9D6A3832FC219798AB5C8 /* Parallax.app */;
+			productName = "Parallax AI";
+			productReference = ABB9D6A3832FC219798AB5C8 /* Parallax AI.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -253,7 +253,7 @@
 				TargetAttributes = {
 				};
 			};
-			buildConfigurationList = B89EF769D3CCE9F254BA3B79 /* Build configuration list for PBXProject "Parallax" */;
+			buildConfigurationList = B89EF769D3CCE9F254BA3B79 /* Build configuration list for PBXProject "ParallaxAI" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -270,7 +270,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				23381A1C861EBCD909849851 /* Parallax */,
+				23381A1C861EBCD909849851 /* Parallax AI */,
 			);
 		};
 /* End PBXProject section */
@@ -400,6 +400,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CADisableMinimumFrameDurationOnPhone = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Parallax AI";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -491,6 +492,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CADisableMinimumFrameDurationOnPhone = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Parallax AI";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -510,7 +512,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		30BE53919E049A99490921F5 /* Build configuration list for PBXNativeTarget "Parallax" */ = {
+		30BE53919E049A99490921F5 /* Build configuration list for PBXNativeTarget "Parallax AI" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				6957EB5DB0F074B7241548DC /* Debug */,
@@ -519,7 +521,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		B89EF769D3CCE9F254BA3B79 /* Build configuration list for PBXProject "Parallax" */ = {
+		B89EF769D3CCE9F254BA3B79 /* Build configuration list for PBXProject "ParallaxAI" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				89FFD37EB96ED511920F23E1 /* Debug */,
