@@ -1426,7 +1426,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             icon(world != nil ? "exitWorld":"home",focus != .overview ? "Back to system" : "Back to map","chevron.left",12,top)
         }
         let titleX: CGFloat = back ? 63 : margin
-        label("P A R A L L A X",titleX,top+14,13,white,.semibold)
+        fitted("P A R A L L A X   A I",titleX,top+14,13,white,.semibold,width:w-titleX-115)
         if world != nil && !autoGuide && focus == .overview {
             icon("systems","Systems","list.bullet",w-110,top)
         }
