@@ -29,6 +29,18 @@ struct Readout {
         if r < 0.001 { number = "< 0.001" }
         return number + (star ? " × Sun" : " × Earth")
     }
+    func solarDistance(_ pc: Float) -> String {
+        let ly = pc.lightYears
+        // A light-year is the distance light travels in one Julian year.
+        let km = Double(ly) * 9_460_730_472_580.8
+        let units: [(Double, String)] = [(1e12, "trillion"), (1e9, "billion"), (1e6, "million")]
+        let (divisor, suffix) = units.first { km >= $0.0 } ?? (1, "")
+        let amount = String(format: "%.*f", divisor == 1 ? 0 : expert ? 2 : 1, km / divisor)
+        let metric = amount + (suffix.isEmpty ? "" : " " + suffix) + " km"
+        let light = ly > 0 && ly < 0.001 ? "< 0.001 ly" : ly.decimal(expert || ly < 1 ? 3 : 2) + " ly"
+        return "From Sun   " + light + "   ·   ≈ " + metric
+    }
+
     func separation(_ pc: Float) -> String {
         let d = pc.lightYears
         if d < 0.001 { return "Less than 0.001 light-years apart" }

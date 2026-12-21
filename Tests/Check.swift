@@ -82,6 +82,44 @@ struct Check {
         print("OK pinch anchor, moving midpoint, clamps, portrait exit and stellar scale")
     }
 
+    static func checkMapNavigation() {
+        let size = SIMD2<Float>(400, 850)
+        var camera = Camera()
+        camera.radius = 9
+        func frame() -> Frame { camera.frame(width: 400, height: 850, scale: 1) }
+        let start = frame()
+        precondition(abs(start.solarDistancePC - 9) < 0.0001)
+        let display = Readout(expert: true)
+        let line = display.solarDistance(1 / Float(1).lightYears)
+        precondition(line.contains("1.000 ly") && line.contains("9.46 trillion km"))
+        precondition(display.solarDistance(0).contains("0 km"))
+        camera.look(by: [20, 15])
+        let after = frame()
+        precondition(simd_distance(start.eye, after.eye) < 0.0001)
+        let center = size * SIMD2(0.5, 0.45)
+        for z: Float in [1, 9, 100] {
+            let v = start.eye + z * start.forward
+            let p = after.project(SIMD3(v.x,v.y,v.z))!
+            precondition(p.x > center.x && p.y > center.y)
+        }
+        let anchor = camera.focus
+        let delta = SIMD2<Float>(48, -27)
+        var motion = MapFlight()
+        motion.begin(at: center)
+        motion.transform(logScale: 0, at: center + delta, screen: size, camera: &camera)
+        precondition(!motion.moving && motion.navigated && camera.radius == 9)
+        precondition(simd_distance(frame().project(anchor)!, center + delta) < 0.001)
+        precondition(frame().solarDistancePC > 9)
+        let destination = center + delta + SIMD2<Float>(-17, 18)
+        motion.transform(logScale: 0.25, at: destination, screen: size, camera: &camera)
+        motion.advance(1/60, camera: &camera, range: 9, reduced: true)
+        precondition(simd_distance(frame().project(anchor)!, destination) < 0.001)
+        precondition(camera.radius < 9 && frame().solarDistancePC != camera.radius)
+        motion.end()
+        precondition(motion.midpoint == nil && motion.navigated)
+        print("OK drag direction, two-finger pan, combined zoom and heliocentric camera distance")
+    }
+
     static func checkMapFlight() {
         let size = SIMD2<Float>(400,850)
         for fps in [30,60,120] {
@@ -193,6 +231,7 @@ struct Check {
         checkGuidedArrival()
         checkStarPass()
         checkSystemTaps()
+        checkMapNavigation()
         checkMapFlight()
         checkStarPullback()
         checkGestures()

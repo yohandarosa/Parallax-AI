@@ -121,6 +121,11 @@ public final class ZeroKitIOSCanvasView: UIView, UIGestureRecognizerDelegate {
     private var primaryTouchID: ObjectIdentifier?
     private var activeTouchPt: CGPoint?
     private var pressedHitID: String?
+    // A native pinch only starts after the span changes. Maps also need parallel motion.
+    public var tracksTwoFingerMotion = false
+    private var pair: (ObjectIdentifier, ObjectIdentifier)?
+    private var span: CGFloat = 0
+    private var scaling = false
     private var pinchRecognizer: UIPinchGestureRecognizer?
     private var lastPinchScale: CGFloat = 1.0
     private var isPinchActive: Bool = false
@@ -360,7 +365,8 @@ public final class ZeroKitIOSCanvasView: UIView, UIGestureRecognizerDelegate {
 
     public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         if gestureRecognizer === pinchRecognizer {
-            return controller?.shouldAllowPinch(at: touch.location(in: self)) ?? false
+            // Touch-free trackpad magnification still goes through UIKit.
+            return !tracksTwoFingerMotion && (controller?.shouldAllowPinch(at: touch.location(in: self)) ?? false)
         }
         return true
     }
@@ -410,7 +416,7 @@ public final class ZeroKitIOSCanvasView: UIView, UIGestureRecognizerDelegate {
             let ratio = curScale / max(0.05, lastPinchScale)
             lastPinchScale = curScale
             let logDelta = Float(log2(ratio))
-            // Map log2(scaleRatio) cleanly into Calendar36kLab's log2 zoom space (delta * 1.55 == log2 change)
+            // The controller converts this normalized increment back to log2 zoom.
             let normalizedDelta = max(-0.45, min(0.45, logDelta / 1.55))
             controller?.handlePinch(delta: normalizedDelta, centerPt: center, began: false, ended: false)
             requestRender(immediateWake: true)
@@ -424,11 +430,50 @@ public final class ZeroKitIOSCanvasView: UIView, UIGestureRecognizerDelegate {
         }
     }
 
+    private func startPairIfNeeded() {
+        guard tracksTwoFingerMotion, pair == nil, trackedTouches.count == 2,
+              let a = primaryTouchID, let b = trackedTouches.keys.first(where: { $0 != a }),
+              let first = trackedTouches[a], let second = trackedTouches[b],
+              controller?.shouldAllowPinch(at: first.currentPt) == true,
+              controller?.shouldAllowPinch(at: second.currentPt) == true else { return }
+        pair = (a, b)
+        pressedHitID = nil
+        for id in [a, b] {
+            trackedTouches[id]?.pressedID = nil
+            trackedTouches[id]?.tapDisqualified = true
+            trackedTouches[id]?.claimed = false
+        }
+        updatePair(began: true)
+    }
+
+    private func updatePair(began: Bool) {
+        guard let (a, b) = pair, let p = trackedTouches[a]?.currentPt,
+              let q = trackedTouches[b]?.currentPt else { return }
+        let center = CGPoint(x: (p.x + q.x) / 2, y: (p.y + q.y) / 2)
+        let next = max(1, hypot(q.x - p.x, q.y - p.y))
+        if began {
+            span = next
+            scaling = false
+        }
+        // Ignore small changes in finger separation while translating.
+        if abs(next - span) > 3 { scaling = true }
+        let delta = scaling ? max(-0.45, min(0.45, Float(log2(next / span)) / 1.55)) : 0
+        if scaling { span = next }
+        controller?.handlePinch(delta: delta, centerPt: center, began: began, ended: false)
+    }
+
+    private func endPairIfNeeded(_ id: ObjectIdentifier) {
+        guard let (a, b) = pair, id == a || id == b else { return }
+        pair = nil
+        controller?.handlePinch(delta: 0, centerPt: .zero, began: false, ended: true)
+    }
+
     public override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         for touch in touches {
             let tid = ObjectIdentifier(touch)
             let pt = touch.location(in: self)
             let hit = lastScene?.hitTest(pointPt: pt)
+            if pair != nil { continue }
             let claimed = controller?.handleTouchBegan(id: tid, pointPt: pt, time: touch.timestamp) ?? false
             trackedTouches[tid] = TrackedTouch(downPt: pt, currentPt: pt, pressedID: hit?.id, claimed: claimed)
             if primaryTouchID == nil {
@@ -436,6 +481,7 @@ public final class ZeroKitIOSCanvasView: UIView, UIGestureRecognizerDelegate {
                 activeTouchPt = pt
                 pressedHitID = hit?.id
             }
+            startPairIfNeeded()
         }
         requestRender(immediateWake: true)
     }
@@ -459,12 +505,15 @@ public final class ZeroKitIOSCanvasView: UIView, UIGestureRecognizerDelegate {
                 controller?.handleTouchMoved(id: tid, pointPt: pt, time: touch.timestamp)
             }
         }
+        // Combine both samples once, after all moved touches have been updated.
+        if pair != nil { updatePair(began: false) }
         requestRender(immediateWake: true)
     }
 
     public override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         for touch in touches {
             let tid = ObjectIdentifier(touch)
+            endPairIfNeeded(tid)
             guard let tr = trackedTouches.removeValue(forKey: tid) else { continue }
             let pt = touch.location(in: self)
             let wasTap = hypot(pt.x - tr.downPt.x, pt.y - tr.downPt.y) <= 8
@@ -486,6 +535,7 @@ public final class ZeroKitIOSCanvasView: UIView, UIGestureRecognizerDelegate {
     public override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         for touch in touches {
             let tid = ObjectIdentifier(touch)
+            endPairIfNeeded(tid)
             guard let tr = trackedTouches.removeValue(forKey: tid) else { continue }
             let pt = touch.location(in: self)
             if tr.claimed {

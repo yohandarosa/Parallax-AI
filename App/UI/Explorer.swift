@@ -83,6 +83,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             canvas.compositor.customBackdrop = sky.draw
             canvas.followSystemAppearance = false
             canvas.isLightMode = false
+            canvas.tracksTwoFingerMotion = true
             canvas.controller = self
             view = canvas
         } catch {
@@ -757,7 +758,9 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             }
         }
         let spin = stop == nil ? (orbit || selected != nil) : direct?.stop.group != nil
-        if spin && !reduced { camera.yaw += dt*StarPass.drift }
+        if spin && !reduced && drag == nil && mapFlight.midpoint == nil && !moving {
+            camera.yaw += dt*StarPass.drift
+        }
         return moving || (spin && !reduced) || standalonePhoto || autoGuide || transitioning || animateGlobe
     }
 
@@ -966,8 +969,14 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             return
         }
         flight = nil
-        camera.yaw -= Float(pointPt.x-old.x)*0.006
-        camera.pitch = min(1.54,max(-1.54,camera.pitch+Float(pointPt.y-old.y)*0.006))
+        let delta = SIMD2<Float>(Float(pointPt.x-old.x), Float(pointPt.y-old.y))
+        if stop == nil && selected == nil {
+            camera.look(by: delta)
+        } else {
+            // Keep the selected object at the pivot during an orbital drag.
+            camera.yaw -= delta.x * 0.006
+            camera.pitch = min(1.54, max(-1.54, camera.pitch + delta.y * 0.006))
+        }
         drag = pointPt
     }
     func handleTouchEnded(pointPt: CGPoint, time: CFTimeInterval, cancelled: Bool) { drag = nil }
@@ -976,6 +985,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         drag = nil
         if ended {
             consumePinch = false
+            mapFlight.end()
             if world != nil { sky.system.camera.end() }
             return
         }
@@ -1006,7 +1016,11 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             render()
             return
         }
-        if began { return }
+        let point = SIMD2<Float>(Float(centerPt.x), Float(centerPt.y))
+        if began {
+            if stop?.plate == nil { mapFlight.begin(at: point) }
+            return
+        }
         if autoGuide { interruptGuide() }
         manualCamera = true
         starPass = nil
@@ -1028,10 +1042,15 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         }
         flight = nil
         pullback = nil
+        let screen = sky.frame.screen
         if stop == nil {
-            let screen = sky.frame.screen
-            mapFlight.push(logScale:delta*1.55,at:[Float(centerPt.x),Float(centerPt.y)],screen:[screen.x,screen.y])
+            mapFlight.transform(logScale: delta * 1.55, at: point,
+                                screen: [screen.x, screen.y], camera: &camera)
         } else {
+            if let previous = mapFlight.midpoint {
+                camera.pan(by: point - previous, width: screen.x)
+                mapFlight.begin(at: point)
+            }
             camera.radius = min(360,max(0.06,camera.radius*exp2(-delta*1.55)))
         }
     }
@@ -1610,10 +1629,20 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         sky.globe.radius = Float(min(w*0.364,portrait.height*0.37)/w)
         let fieldLabel = photo == nil ? "3D Gaia map" : "Hubble image, tap to zoom"
         let tapArea = onSurface ? CGRect(x:0,y:0,width:w,height:field.maxY) : field
-        let sceneLabel = onSurface ? "Simulated surface, drag to rotate or tap to return to the map" : fieldLabel
+        let showDistance = mapFlight.navigated && stop == nil && !onSurface && !autoGuide
+        let solarDistance = showDistance ? readout.solarDistance(sky.frame.solarDistancePC) : ""
+        let sceneLabel = onSurface ? "Simulated surface, drag to rotate or tap to return to the map" :
+            (showDistance ? fieldLabel + ", " + solarDistance : fieldLabel)
         ctx.registerHit(HitRegion(id:"field",rectPt:tapArea,role:.image,label:sceneLabel))
         var reserved = [CGRect]()
-        if debug { reserved.append(CGRect(x:12,y:top+48,width:w-24,height:100)) }
+        let debugY = top + (showDistance ? 88 : 52)
+        if showDistance {
+            let rect = CGRect(x: 14, y: top + 46, width: w - 28, height: 34)
+            reserved.append(rect)
+            ctx.addRect(rect, radiusPt: 12, fill: [0.008,0.017,0.023,0.78], layer: .overlay)
+            fitted(solarDistance,margin,rect.minY+9,13,ice,.monoMedium,width:w-2*margin)
+        }
+        if debug { reserved.append(CGRect(x:12,y:debugY,width:w-24,height:102)) }
         let ringAlpha = StarPullback.ringOpacity(amount:sky.globe.amount)
         if ringAlpha > 0, let i = selected, let p = sky.frame.project(sky.stars[i]) {
             let radius = CGFloat(16+6*(1-ringAlpha))
@@ -1662,7 +1691,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
                                border:[0.76,0.88,1,0.25],borderWidthPt:0.65,strength:0.6,opacity:0.54)
         } else { shade(cardY) }
         let x = margin
-        diagnostics(top+52)
+        diagnostics(debugY)
         if let stop {
             switch stop {
             case .cluster(let k):

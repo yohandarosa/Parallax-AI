@@ -25,6 +25,23 @@ struct Camera {
     var yaw: Float = 0.6
     var pitch: Float = 0.22
 
+    // Rotate around the eye so foreground and distant stars follow the same drag.
+    mutating func look(by delta: SIMD2<Float>) {
+        let eye = frame(width: 1, height: 1, scale: 1).eye
+        yaw += delta.x * 0.006
+        pitch = min(1.54, max(-1.54, pitch - delta.y * 0.006))
+        let shift = eye - frame(width: 1, height: 1, scale: 1).eye
+        focus += SIMD3(shift.x, shift.y, shift.z)
+    }
+
+    // One screen point corresponds to radius / focalLength parsecs at the focus plane.
+    mutating func pan(by delta: SIMD2<Float>, width: Float) {
+        guard width > 0 else { return }
+        let basis = frame(width: width, height: 1, scale: 1)
+        let shift = (basis.up * delta.y - basis.right * delta.x) * (radius / basis.screen.z)
+        focus += SIMD3(shift.x, shift.y, shift.z)
+    }
+
     func frame(width: Float, height: Float, scale: Float) -> Frame {
         let right = SIMD3<Float>(-sin(yaw),cos(yaw),0)
         let back = SIMD3<Float>(cos(yaw)*cos(pitch),sin(yaw)*cos(pitch),sin(pitch))
@@ -38,6 +55,10 @@ struct Camera {
 // Screen coordinates in points on CPU, pixels on GPU.
 struct Frame {
     var eye,right,up,forward,screen: SIMD4<Float>
+
+    // GCNS positions are heliocentric. The zoom pivot can be anywhere in space.
+    var solarDistancePC: Float { simd_length(SIMD3(eye.x, eye.y, eye.z)) }
+
     func project(_ star: Source) -> SIMD2<Float>? {
         project(star.position)
     }
@@ -93,9 +114,30 @@ struct MapFlight {
     private var pending: Float = 0
     private var ray = SIMD2<Float>.zero
     var moving: Bool { pending != 0 }
+    private(set) var navigated = false
+    private(set) var midpoint: SIMD2<Float>?
+
+    mutating func begin(at point: SIMD2<Float>) {
+        midpoint = point
+        pending = 0
+    }
+
+    mutating func end() { midpoint = nil }
+
+    mutating func transform(logScale: Float, at point: SIMD2<Float>, screen: SIMD2<Float>,
+                            camera: inout Camera) {
+        guard let previous = midpoint, screen.x > 0 else { return }
+        midpoint = point
+        if previous != point {
+            camera.pan(by: point - previous, width: screen.x)
+            navigated = true
+        }
+        if logScale != 0 || moving { push(logScale: logScale, at: point, screen: screen) }
+    }
 
     mutating func push(logScale: Float, at point: SIMD2<Float>, screen: SIMD2<Float>) {
         guard screen.x > 0 else { return }
+        navigated = true
         ray = (point-screen*SIMD2(0.5,0.45))/(screen.x*1.05)
         if logScale*pending < 0 { pending = 0 }
         pending += logScale
