@@ -1,3 +1,4 @@
+import CoreText
 import UIKit
 import ZeroKitCore
 import ZeroKitIOS
@@ -1120,11 +1121,13 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             _ = ctx.drawText(text,xPt: Float(x),yPt: Float(y),role: role,sizePt: font,color: color,
                              maxWidthPt: width ?? w-x-16,layer: .overlay)
         }
+        func fittedSize(_ text: String,_ size: CGFloat,_ role: FontRole, width: CGFloat) -> CGFloat {
+            let measured = ctx.atlas.measureWidth(text:text,role:role,sizePt:size)
+            return min(size,max(9,size*(width-3)/max(1,measured)))
+        }
         func fitted(_ text: String,_ x: CGFloat,_ y: CGFloat,_ size: CGFloat,_ color: SIMD4<Float>,
                     _ role: FontRole, width: CGFloat) {
-            let measured = ctx.atlas.measureWidth(text:text,role:role,sizePt:size)
-            let font = min(size,max(9,size*(width-3)/max(1,measured)))
-            label(text,x,y,font,color,role,width:width)
+            label(text,x,y,fittedSize(text,size,role,width:width),color,role,width:width)
         }
         typealias Tint = SIMD4<Float>
         let line = Tint(1,1,1,0.17), dark = Tint(0.026,0.032,0.043,0.98)
@@ -1142,7 +1145,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         func rule(_ y:CGFloat) {
             ctx.addRect(CGRect(x:margin,y:y,width:w-2*margin,height:0.6),fill:line,layer:.overlay)
         }
-        func button(_ id:String,_ title:String,_ icon:String,_ rect:CGRect,primary:Bool = false) {
+        func button(_ id:String,_ title:String,_ icon:String,_ rect:CGRect,primary:Bool = false,iconSize:CGFloat = 18) {
             let press = pressedID == id
             let color = primary ? ink : press ? ice : white
             if primary || press || icon.isEmpty {
@@ -1155,7 +1158,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
                 let font = min(natural,natural*(rect.width-24)/max(1,measure))
                 let width = ctx.atlas.measureWidth(text:title,role:.semibold,sizePt:font)
                 label(title,rect.midX-width/2,rect.midY-font*0.65,font,color,.semibold,width:width+4)
-            } else { symbol(icon,rect.midX,rect.midY,18,color) }
+            } else { symbol(icon,rect.midX,rect.midY,iconSize,color) }
             hit(id,title,rect)
         }
         func icon(_ id:String,_ title:String,_ name:String,_ x:CGFloat,_ y:CGFloat) {
@@ -1457,10 +1460,16 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         ctx.addRect(CGRect(x:0,y:0,width:w,height:top+85),fill:[0.005,0.008,0.012,skyMap ? 0.42 : 0.94],
                     fillBottom:[0.005,0.008,0.012,0],layer:.cardOverlays)
         let photo = stop?.plate
-        // Reserve both trailing controls so the title stays fixed during transitions.
-        icon("settings","Settings","gearshape",12,top)
+        let settingsRect = CGRect(x:12,y:top,width:46,height:46)
+        button("settings","Settings","slider.horizontal.3",settingsRect,iconSize:15)
+        // Center the visible capitals on the controls, excluding the font's descenders.
+        let title = "P A R A L L A X   A I"
         let titleX: CGFloat = 63
-        fitted("P A R A L L A X   A I",titleX,top+14,13,white,.semibold,width:w-titleX-115)
+        let titleWidth = w-titleX-115
+        let titleSize = fittedSize(title,13,.semibold,width:titleWidth)
+        let font = ctx.atlas.font(role:.semibold,sizePt:titleSize)
+        let titleY = settingsRect.midY + CTFontGetCapHeight(font)/2 - CTFontGetAscent(font)
+        label(title,titleX,titleY,titleSize,white,.semibold,width:titleWidth)
         if world != nil && !autoGuide && focus == .overview {
             icon("systems","Systems","list.bullet",w-110,top)
         }
