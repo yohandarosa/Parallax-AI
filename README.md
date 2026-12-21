@@ -11,6 +11,12 @@
 </p>
 
 <p align="center">
+  <strong>21,504</strong> trainable parameters &nbsp; · &nbsp;
+  <strong>1</strong> Metal draw for the star field &nbsp; · &nbsp;
+  <strong>1,571</strong> exoplanets
+</p>
+
+<p align="center">
   <img src="Docs/Media/approach.jpg" width="30%" alt="TRAPPIST-1 centered in the Gaia star field">
   <img src="Docs/Media/photosphere.jpg" width="30%" alt="A simulated close-up of TRAPPIST-1">
   <img src="Docs/Media/system.jpg" width="30%" alt="The same star viewed from the orbit of TRAPPIST-1 e">
@@ -19,6 +25,7 @@
 <p align="center">
   <a href="Docs/Media/Parallax-TRAPPIST-1.mp4"><strong>Watch the flight to TRAPPIST-1</strong></a> ·
   <a href="#the-on-device-ai-guide">On-device AI</a> ·
+  <a href="#ios-performance-with-zerokit-and-metal">ZeroKit &amp; Metal</a> ·
   <a href="Benchmarks/README.md">Benchmarks</a> ·
   <a href="Docs/Reference.md">Field guide &amp; credits</a> ·
   <a href="#run-it">Run it</a>
@@ -49,13 +56,34 @@ In the [session test](Tests/CheckSession.swift), the same shortlist and model sc
 
 [Training notes and limitations](Training/README.md) · [Adapter weights](Training/Artifacts/Parallax-r8.safetensors) · [Session tests](Tests/CheckSession.swift)
 
-## One Metal draw for the entire star field
+## iOS performance with ZeroKit and Metal
 
-[ZeroKit](https://github.com/OskarGroth/ZeroKit) by Oskar Groth and Cindori gives Parallax a single canvas. The [sky renderer](App/Rendering/Sky.swift) encodes the star field into ZeroKit’s backdrop before the compositor draws glass, text and controls. The stars you see through a panel are part of the live scene.
+### Running the guide off the main actor
 
-- **13,252,480 bytes** hold the 331,312 stellar records in one resident Metal buffer. The map changes range by changing the vertex count.
-- **80 bytes** describe the camera and projection for the point draw. The vertex shader projects each source and the GPU clips points outside the view.
-- **One photosphere** carries the transition from a star to its system. The shader hides the corresponding catalog point while the [orrery](App/Rendering/Orrery.swift) draws the host and its planets.
+After [training](Training/train.py) merges the adapter, the [PyTorch exporter](Training/export.py) quantizes projection matrices per row and keeps only the **22 token embeddings** needed by the action format. All 18 transformer layers fit alongside the scoring head in a **96.4 MiB** file.
+
+I wrote the [forward pass in Swift](App/AI/GuideModel.swift). A dedicated actor batches candidates on the CPU. Accelerate converts one INT8 matrix at a time into a reusable scratch buffer and runs FP32 matrix multiplication. The renderer can keep moving while the guide evaluates its next destination.
+
+**1,200 of 1,200 decisions** matched the frozen PyTorch reference when [replayed in Swift](Benchmarks/Results/replay-m4-pro.txt). The largest absolute score difference across 720 inputs was 0.000237. This checks the fidelity of the port separately from the teacher evaluation above.
+
+### One UIView, one draw for the sky
+
+[ZeroKit](https://github.com/OskarGroth/ZeroKit), by Oskar Groth and Cindori, renders the controls, typography and glass in a single `ZeroKitIOSCanvasView`. I added a [custom backdrop hook](Vendor/ZeroKit/Sources/ZeroKitCore/Compositor/Compositor.swift) so the sky and interface share the Metal compositor. Glass panels sample the live scene as you fly.
+
+```swift
+// Explorer.swift
+canvas.compositor.customBackdrop = sky.draw
+
+// Sky.swift
+encoder.setVertexBuffer(buffer, offset: 0, index: 0)
+encoder.setVertexBytes(&uniforms, length: MemoryLayout<Frame>.stride, index: 1)
+encoder.setVertexBuffer(membership, offset: 0, index: 2)
+encoder.drawPrimitives(type: .point, vertexStart: 0, vertexCount: submittedCount)
+```
+
+The [renderer](App/Rendering/Sky.swift) uploads **331,312 × 40 bytes** of stellar records once. A camera move updates **80 bytes** of uniforms. A range change adjusts the vertex count because the buffer is sorted by distance. The vertex shader projects each point. CPU picking uses the same camera basis on demand.
+
+When the camera approaches a system, the shader hides the host point. The same [procedural photosphere](App/Rendering/Photosphere.swift) stays on screen as the [orbits](App/Rendering/Orrery.swift) appear.
 
 ### What changes when the sky gets 1,069× larger?
 
@@ -70,7 +98,9 @@ The draw count stayed constant with glass across all three ranges. Replacing the
 
 Measured on an M4 Pro in the iPhone 18 Pro simulator, 120 sampled frames per scene. These timings cover CPU command encoding and submission. GPU execution and physical iPhone performance require separate measurements.
 
-**On the same Mac**, a native Swift build scanned the full catalog in **5.98 ms** and picked a star under a tap in **1.91 ms**. Search, feature extraction, Q8 inference and session ranking together took **46.64 ms**. All three are warm medians. [Reproduce the measurements](Benchmarks/README.md)
+In a separate **native macOS** benchmark on the same M4 Pro, the full search took **5.98 ms** and tap picking took **1.91 ms**. A complete guide decision took **46.64 ms** including search, feature extraction, Q8 inference and session ranking. Each figure is the median of 40 warm trials.
+
+[Reproduce the measurements](Benchmarks/README.md) · [ZeroKit integration](Vendor/ZeroKit/README.md) · [Frame sampler](App/Rendering/FrameBenchmark.swift)
 
 ## Every point has a source
 
@@ -89,6 +119,8 @@ Of **1,413 orbital paths**, 1,205 use catalog eccentricities. A dashed circle ma
 The Hubble plates carry their own credits. The depth effect is visual. The stellar positions come from Gaia. [Data processing, source acknowledgments and image credits](Docs/Reference.md#provenance)
 
 ## Run it
+
+Development happens on `develop`. The `main` branch tracks releases.
 
 Open [Parallax.xcodeproj](Parallax.xcodeproj) in Xcode 26 or newer. Choose **Parallax**, pick an iPhone simulator running iOS 17 or newer and press **⌘R**. Select a signing team for a physical device.
 
