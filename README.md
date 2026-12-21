@@ -5,7 +5,7 @@
 <h1 align="center">Parallax AI</h1>
 <p align="center">
   <strong>An AI-native universe explorer.</strong><br><br>
-  331,312 real celestial objects. One UIView.<br>
+  331,312 Gaia sources. One UIView for the entire explorer.<br>
   An on-device AI guide that decides what to show, where to go and how to present it.<br><br>
   <strong>No cloud. No chatbot. Just exploration.</strong>
 </p>
@@ -27,6 +27,7 @@
   <a href="#the-on-device-ai-guide">On-device AI</a> ·
   <a href="#ios-performance-with-zerokit-and-metal">ZeroKit &amp; Metal</a> ·
   <a href="Benchmarks/README.md">Benchmarks</a> ·
+  <a href="#from-gaia-to-3d">3D data</a> ·
   <a href="Docs/Reference.md">Field guide &amp; credits</a> ·
   <a href="#run-it">Run it</a>
 </p>
@@ -66,9 +67,13 @@ I wrote the [forward pass in Swift](App/AI/GuideModel.swift). A dedicated actor 
 
 **1,200 of 1,200 decisions** matched the frozen PyTorch reference when [replayed in Swift](Benchmarks/Results/replay-m4-pro.txt). The largest absolute score difference across 720 inputs was 0.000237. This checks the fidelity of the port separately from the teacher evaluation above.
 
-### One UIView, one draw for the sky
+### One UIView for the explorer, one draw for the stars
 
 [ZeroKit](https://github.com/OskarGroth/ZeroKit), by Oskar Groth and Cindori, renders the controls, typography and glass in a single `ZeroKitIOSCanvasView`. I added a [custom backdrop hook](Vendor/ZeroKit/Sources/ZeroKitCore/Compositor/Compositor.swift) so the sky and interface share the Metal compositor. Glass panels sample the live scene as you fly.
+
+[Explorer.loadView()](App/UI/Explorer.swift) assigns the canvas directly to the controller. A button is a draw command and a hit region. Opening Settings changes the commands sent to Metal without adding UIKit controls. The view count starts at the canvas and includes its descendants. It excludes the [window](App/Application.swift) and UIKit’s own hosting hierarchy. If initialization fails, a label replaces the canvas.
+
+Turn on **Settings → Performance & AI** to watch the view count while exploring. Both benchmark runs recorded **one canvas and zero subviews across 1,200 sampled frames**.
 
 ```swift
 // Explorer.swift
@@ -87,36 +92,59 @@ When the camera approaches a system, the shader hides the host point. The same [
 
 ### What changes when the sky gets 1,069× larger?
 
-| Sources submitted | ZeroKit panel | Total draws | CPU encode p50 | CPU encode p95 |
+| Sources submitted | Overlay | Draws per frame | CPU encode p50 (ms) | CPU encode p95 (ms) |
 |---:|:---|---:|---:|---:|
-| 310 | Glass | 11 | 0.928 ms | 1.625 ms |
-| 8,703 | Glass | 11 | 1.244 ms | 1.651 ms |
-| **331,312** | **Glass** | **11** | **0.894 ms** | **1.338 ms** |
-| 331,312 | Flat | 4 | 0.385 ms | 0.676 ms |
+| 310 | Glass | 11 | 0.498 / 0.731 | 1.234 / 1.720 |
+| 8,703 | Glass | 11 | 0.553 / 1.218 | 1.073 / 1.999 |
+| **331,312** | **Glass** | **11** | **0.449 / 1.330** | **0.566 / 1.874** |
+| 331,312 | Flat | 4 | 0.243 / 0.540 | 0.463 / 0.746 |
+| 331,312 | Sky only | 1 | 0.219 / 0.404 | 0.533 / 0.678 |
 
-The draw count stayed constant with glass across all three ranges. Replacing the glass panel with a flat one saved seven draws in this test scene. The GPU still processes more vertices at full range.
+Each pair shows the [first run](Benchmarks/Results/frames-simulator.csv) and [repeat](Benchmarks/Results/frames-simulator-repeat.csv) on an M4 Pro, iPhone 18 Pro simulator, Debug. Each scene used 30 warmup frames and 120 samples. The star field stayed at **one draw** as the catalog grew. The GPU still processes every submitted vertex.
 
-Measured on an M4 Pro in the iPhone 18 Pro simulator, 120 sampled frames per scene. These timings cover CPU command encoding and submission. GPU execution and physical iPhone performance require separate measurements.
+**Why ZeroKit?** The same Metal compositor draws the sky, samples it for glass and draws the controls. At full range the flat overlay added three draws, and switching to glass added seven more. These are costs within ZeroKit. CPU encoding varied across runs. A speed comparison with UIKit or SwiftUI needs an equivalent second implementation and measurements on physical hardware.
 
 In a separate **native macOS** benchmark on the same M4 Pro, the full search took **5.98 ms** and tap picking took **1.91 ms**. A complete guide decision took **46.64 ms** including search, feature extraction, Q8 inference and session ranking. Each figure is the median of 40 warm trials.
 
 [Reproduce the measurements](Benchmarks/README.md) · [ZeroKit integration](Vendor/ZeroKit/README.md) · [Frame sampler](App/Rendering/FrameBenchmark.swift)
 
-## Every point has a source
+## From Gaia to 3D
 
-The number in the headline counts the [Gaia Catalogue of Nearby Stars](https://doi.org/10.1051/0004-6361/202039498). The app keeps the Gaia source ID, converts median distances to light-years and joins other catalogs by identifier. The following layers overlap.
+**Where is Proxima Centauri?** In the bundled catalog, Gaia source `5853498713190525696` sits at **(+0.90268, −0.93719, −0.04357) parsecs** relative to the Sun. The length of that vector is about **1.302 pc**, or **4.246 light-years**. SIMBAD supplies the name. The same calculation works for a star with no known name.
 
-| Layer | Bundled records | What you see |
+### From a telescope measurement to a Metal vertex
+
+1. **Estimate distance.** As Gaia moves around the Sun, a nearby star appears to shift against the distant sky. The [Gaia Catalogue of Nearby Stars](https://doi.org/10.1051/0004-6361/202039498) uses parallax measurements and their uncertainties to infer distance distributions. The app reads the published median and the 16th and 84th percentiles. Some median distances exceed 100 pc.
+2. **Fetch positions offline.** The [importer](Tools/catalog.py) sends this ADQL query to the [GAVO TAP service](https://dc.g-vo.org/tableinfo/gcns.main). The catalog already provides Sun-centered Galactic Cartesian coordinates in parsecs, based on the median distance. We preserve those coordinates.
+
+```sql
+SELECT source_id, xcoord_50, ycoord_50, zcoord_50, dist_50,
+       phot_g_mean_mag, phot_bp_mean_mag, phot_rp_mean_mag
+FROM gcns.main
+```
+
+3. **Check and pack.** The importer verifies unique IDs, checks the nearest 10,000 rows against a second query and requires `abs(√(x² + y² + z²) − 1000 × dist_50) < 0.001 pc`. This checks units and file consistency. Each row packs a 64-bit ID, seven Float32 values and four padding bytes. Sorted by distance, the file totals **13,252,480 bytes**.
+4. **Fly through the catalog.** [Swift](App/Catalog/Stars.swift) converts `dist_50` from kiloparsecs to light-years using `1,000 × 3.261563777`. [Metal](App/Rendering/Sky.swift) subtracts the camera position, projects the result onto its right, up and forward axes, then uses perspective division. Nearby stars move farther across the screen during a sideways flight. The catalog stays fixed in memory.
+
+### Which parts are observations?
+
+The headline counts **331,312 distinct GCNS IDs**. Several layers describe the same stars. Adding their row counts would double-count objects.
+
+| Source | Bundled records | Use in the app |
 |---|---:|---|
-| Gaia EDR3 · GCNS | 331,312 | 3D positions, distance and photometry |
-| Gaia DR3 · GSP-Phot | 125,619 | Estimated stellar radii in solar units |
-| CDS · SIMBAD | 268,824 | Identifications, including 72,051 spectral types |
-| NASA Exoplanet Archive | 1,571 planets around 1,070 hosts | System views and planetary measurements |
-| ESA/Hubble | 4 photographs | Orion, Omega, Butterfly and Ring nebulae |
+| ESA Gaia / DPAC · [GCNS](https://dc.g-vo.org/tableinfo/gcns.main) | 331,312 | Positions, photometry, distances, parallaxes and [proper motions](Tools/astrometry.py) |
+| [GCNS cluster membership](https://dc.g-vo.org/tableinfo/gcns.hyacob) | 920 + 212 | Likely members of the Hyades and Coma Berenices |
+| [Gaia DR3 GSP-Phot](https://doi.org/10.1051/0004-6361/202243462) | 125,619 | [Estimated stellar radii](Tools/radii.py) in solar units |
+| [CDS / SIMBAD](https://doi.org/10.1051/aas:2000332) | 268,824 matches | [Identifiers and classifications](Tools/simbad.py), including 72,051 spectral types |
+| [NASA Exoplanet Archive · PSCompPars](https://doi.org/10.26133/NEA13) | 1,571 planets, 1,070 hosts | [Orbital parameters, radii and discovery data](Tools/planets.py) |
+| [Gaia DR3 via GAVO](https://dc.g-vo.org/tableinfo/gaia.dr3lite) | 42,353 directions | [Tangent-plane projections](Tools/fields.py) around the four Hubble pointings. 19 IDs also occur in GCNS |
+| [ESA/Hubble and NASA](Docs/Reference.md#photographies-hubble) | 4 photographs | Orion, Omega, Butterfly and Ring nebulae, each with its own image credit |
 
-Of **1,413 orbital paths**, 1,205 use catalog eccentricities. A dashed circle marks each of the 208 missing eccentricities. A further 158 planets have no plotted orbit. Swift solves Kepler’s equation with accelerated time. Viewing angles, phases, body sizes on screen and procedural surfaces are illustrative.
+**Orbits.** Swift solves Kepler’s equation with accelerated time for 1,413 paths. Of those, 1,205 use catalog eccentricities and 208 use dashed circles for unknown eccentricity. The other 158 planets have no plotted orbit. Starting phases, inclinations, apparent sizes and procedural surfaces are illustrative. The optional habitable-zone ring uses [Kopparapu et al. (2014), Table 1](https://arxiv.org/abs/1404.5292).
 
-The Hubble plates carry their own credits. The depth effect is visual. The stellar positions come from Gaia. [Data processing, source acknowledgments and image credits](Docs/Reference.md#provenance)
+**Nebulae.** Inspired by [Gaia Web](https://ejtaal.github.io/gaia-web/gaia-web-starfield.html), the [nebula renderer](App/Rendering/Nebula.swift) uses image brightness to separate three textured layers. The relief is simulated. The surrounding DR3 points supply directions only. They carry no assumed gas depth or cluster membership.
+
+[Source files, credits and reconstruction steps](Docs/Reference.md#provenance) · [Catalog checks](Tests/Check.swift)
 
 ## Run it
 
@@ -133,6 +161,7 @@ bash Tools/check.sh           # Catalogs, picking, gestures and orbital math
 bash Tools/check-session.sh   # Guide decisions and feedback
 bash Training/replay.sh       # Swift vs. frozen PyTorch scores
 bash Benchmarks/run.sh        # Native Swift timings
+python3 Benchmarks/frames.py  # Validate the two simulator traces
 ```
 
 [ZeroKit MIT license](Vendor/ZeroKit/LICENSE) · [Modified Gemma notice](Data/NOTICE.txt) · [Gemma terms](https://ai.google.dev/gemma/terms) · [SIMBAD attribution](Docs/Reference.md#sources-et-reproductibilité)
