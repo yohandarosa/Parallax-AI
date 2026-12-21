@@ -237,7 +237,8 @@ struct Check {
         checkGestures()
         let catalog = try Source.load(URL(fileURLWithPath:"Data/GCNS.bin"))
         precondition(catalog.count == 331312 && catalog[0].id == 5853498713190525696)
-        precondition(Set(catalog.map(\.id)).count == catalog.count)
+        let catalogIDs = Set(catalog.map(\.id))
+        precondition(catalogIDs.count == catalog.count)
         precondition(catalog.filter { !$0.g.isFinite }.count == 431)
         let sizes = try StellarRadii(URL(fileURLWithPath:"Data/Radii.bin"),count:catalog.count)
         precondition(catalog.indices.filter { sizes[$0] != nil }.count == 125619)
@@ -257,11 +258,23 @@ struct Check {
             precondition(m.motion.isFinite && m.error > 0 && m.parallax.isFinite)
             precondition((0...360).contains(m.ra) && (-90...90).contains(m.dec))
         }
+        var fieldIDs = Set<UInt64>()
         for (index,plate) in Plate.all.enumerated() {
             precondition(abs(simd_length(plate.center).lightYears-Float(plate.ly))<0.01)
             let data = try Data(contentsOf:URL(fileURLWithPath:"Data/Field\(index).bin"))
             precondition(data.count == [2265,11630,21652,6806][index]*32)
+            // Fields store projected directions. Some of their IDs also occur in the 3D catalog.
+            data.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
+                for offset in stride(from: 16, to: bytes.count, by: 32) {
+                    let id = bytes.loadUnaligned(fromByteOffset: offset, as: UInt64.self)
+                    let inserted = fieldIDs.insert(UInt64(littleEndian: id)).inserted
+                    precondition(inserted)
+                }
+            }
         }
+        let overlap = fieldIDs.intersection(catalogIDs).count
+        precondition(fieldIDs.count == 42_353 && overlap == 19)
+        print("OK", fieldIDs.count, "field directions,", overlap, "IDs shared with GCNS")
         let db = try PlanetCatalog(URL(fileURLWithPath:"Data/Planets.json"),stars:catalog)
         precondition(db.hosts.count == 1070 && db.count == 1571)
         let knownHosts = Set(db.starIndices)

@@ -38,6 +38,24 @@ Les rayons stellaires sont les estimations [Gaia DR3 GSP-Phot](https://gea.esac.
 
 ## Provenance
 
+### Bundled file index
+
+The [3D pipeline](../README.md#from-gaia-to-3d) uses published Galactic coordinates. This index covers every file under `Data/`. The scientific references identify the source datasets. The compact exports retain only selected columns, so the app cannot cite an individual paper for every planetary measurement.
+
+| File in Data | Origin and processing |
+|---|---|
+| `GCNS.bin` | [GAVO gcns.main](https://dc.g-vo.org/tableinfo/gcns.main) · [catalog.py](../Tools/catalog.py) · Gaia EDR3 positions and photometry |
+| `Astrometry.bin` | The same table · [astrometry.py](../Tools/astrometry.py) · distance percentiles, proper motion, parallax, error, right ascension and declination in GCNS order |
+| `Clusters.csv` | [gcns.hyacob](https://dc.g-vo.org/tableinfo/gcns.hyacob) · [query and membership](#visite-guidée) · camera targets use coordinate medians of the matched members |
+| `Radii.bin` | [Andrae et al. (2023)](https://doi.org/10.1051/0004-6361/202243462) · [radii.py](../Tools/radii.py) joins Gaia Archive DR3 stellar parameters by ID |
+| `SIMBAD.bin` | [CDS / SIMBAD, Wenger et al. (2000)](https://doi.org/10.1051/aas:2000332) · [pinned Parquet mirror](https://huggingface.co/datasets/phanerozoic/SIMBAD/tree/6dcc4f415bc96034a41125031f4460316570a91f) · [simbad.py](../Tools/simbad.py) · [attribution and reuse notes](#sources-et-reproductibilité) |
+| `Planets.json` | [NASA Exoplanet Archive PSCompPars](https://doi.org/10.26133/NEA13) · [Christiansen et al. (2025)](https://doi.org/10.3847/PSJ/ade3c2) · [planets.py](../Tools/planets.py) · [filters and derived habitable zones](#sélection-des-données) |
+| `Field0.bin`, `Field1.bin`, `Field2.bin`, `Field3.bin` | [Gaia DR3, Vallenari et al. (2023)](https://doi.org/10.1051/0004-6361/202243940) · [GAVO gaia.dr3lite](https://dc.g-vo.org/tableinfo/gaia.dr3lite) · [fields.py](../Tools/fields.py) in Orion, Omega, Butterfly, Ring order |
+| `heic0601a.jpg`, `heic0305a.jpg`, `heic0910h.jpg`, `heic1310a.jpg` | [Original images, full credits and license](#photographies-hubble) · [pointings and approximate distances](../App/Catalog/Guide.swift) from ESA/Hubble · [Gaia Web](https://ejtaal.github.io/gaia-web/gaia-web-starfield.html) inspired the visual effect |
+| `Parallax.g8`, `NOTICE.txt` | [Google FunctionGemma 270M IT checkpoint](https://huggingface.co/unsloth/functiongemma-270m-it) · [training and export](../Training/README.md) · [modification notice](../Data/NOTICE.txt) · [Gemma terms](https://ai.google.dev/gemma/terms) |
+
+### Gaia acknowledgments
+
 [Gaia Collaboration, Smart et al. (2021), A&A 649, A6](https://doi.org/10.1051/0004-6361/202039498). [Table GAVO gcns.main et définitions](https://dc.g-vo.org/tableinfo/gcns.main). Export TAP du 20 décembre 2026. La sélection GCNS repose sur une distribution de distances. Certaines médianes dépassent 100 pc. Les positions sont celles du catalogue, sans extrapolation temporelle.
 
 This work has made use of data from the European Space Agency (ESA) mission [Gaia](https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement.
