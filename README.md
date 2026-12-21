@@ -184,4 +184,10 @@ python3 Benchmarks/frames.py  # Validate the two simulator traces
 python3 Benchmarks/canvas.py  # Validate the SwiftUI Canvas runs
 ```
 
-[ZeroKit MIT license](Vendor/ZeroKit/LICENSE) · [Modified Gemma notice](Data/NOTICE.txt) · [Gemma terms](https://ai.google.dev/gemma/terms) · [SIMBAD attribution](Docs/Reference.md#sources-et-reproductibilité)
+## License and credits
+
+Parallax AI’s original source code is available under the [MIT License](LICENSE). The following components retain their own terms.
+
+- [ZeroKit](Vendor/ZeroKit/LICENSE) by Oskar Groth / Cindori ships under its own MIT license.
+- The FunctionGemma weights and adapter are subject to the [Gemma Terms of Use](https://ai.google.dev/gemma/terms). See the [model modification notice](Data/NOTICE.txt).
+- The [astronomical catalogs](Docs/Reference.md#provenance), [SIMBAD database](Docs/Reference.md#sources-et-reproductibilité) and [Hubble images](Docs/Reference.md#photographies-hubble) have separate credits and usage terms.
