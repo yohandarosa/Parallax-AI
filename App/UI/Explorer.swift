@@ -213,14 +213,16 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             o.entry = arrival.entry
             o.guidedArrival = arrival.entry < 1 ? arrival : nil
         }
+        else if startingGuide { o.entry = StarPullback.advance(o.entry,by:dt) }
         else if leaving { o.entry = max(0,duration-dwell) }
         else { o.entry = min(1,o.entry+dt/SystemTransition.duration) }
         o.focus = reduced ? (zoomed ? 1 : 0) : zoomed ? min(1,o.focus+dt/1.1) : max(0,o.focus-dt/0.85)
         o.hostFocus = reduced ? (focus == .host ? 1 : 0) : focus == .host
             ? min(1,o.hostFocus+dt/0.78) : max(0,o.hostFocus-dt/0.52)
         if autoGuide && flight == nil {
-            dwell += dt*speed
-            if dwell >= duration && !choosing {
+            if !startingGuide { dwell += dt*speed }
+            let ready = startingGuide ? (reduced || o.entry == 0) : dwell >= duration
+            if ready && !choosing {
                 if proposal != nil { closeSystem(); advanceAI() }
                 else { takeOverSystem() }
             }
@@ -326,6 +328,8 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
     private var searched = 0
     private var choosing = false
     private var currentPlan: StarPlan?
+    // A manually selected star is the origin, never the first guided stop.
+    private var startingGuide: Bool { autoGuide && currentPlan == nil && stop == nil }
     private var originStar: Int?
     private var paused = false
     private var attended: Float = 0
@@ -492,6 +496,11 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         starPass = nil
         mapFlight = MapFlight()
         session.prefer(.pair)
+        pullBackFromStar(i)
+        render()
+    }
+
+    private func pullBackFromStar(_ i: Int) {
         flight = nil
         camera.focus = sky.stars[i].position
         surfaceWanted = false
@@ -503,7 +512,6 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         } else {
             pullback = StarPullback(phase:surfacePhase,startRadius:camera.radius,endRadius:radius)
         }
-        render()
     }
 
     private func travel(to index: Int?, via action: Recommendation? = nil) {
@@ -562,12 +570,6 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         move(to:wide,seconds:seconds)
     }
 
-    private func continueFromSurface() {
-        starPass = StarPass(wideRadius:max(mapRadius,camera.radius),closeRadius:camera.radius,
-                            initialZoom:sky.globe.zoom)
-        dwell = StarPass.settle+surfacePhase*StarPass.approach
-    }
-
     private func advanceAI() {
         if let target = direct?.stop {
             if let group = target.group, let i = sky.guide.clusters[group].members.first(where:{ !session.stars.contains($0) }) {
@@ -598,34 +600,27 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         autoGuide = true
         manualCamera = false
         mapFlight = MapFlight()
-        pullback = nil
+        currentPlan = nil
+        originStar = nil
         dwell = 0
         speed = 1
-        if let visit = world {
-            focus = .overview
-            sky.system.camera = SystemCamera()
-            suggest(sky.planets.starIndices[visit.system])
-            return
+        if stop != nil {
+            if selected == nil { advanceAI(); return }
+            leaveTour()
         }
-        if stop != nil { advanceAI(); return }
-        guard let i = selected else {
-            flight = nil
+        flight = nil
+        guard let origin = signalIndex else {
             suggest(session.stars.min() ?? 0,starting:true)
             return
         }
-        suggest(i)
-        guard sky.globe.profile != nil else { return }
-        if onSurface && surfacePhase > 0 {
-            // Continue from the visible surface without replaying the arrival.
-            if !reduced { continueFromSurface() }
+
+        // Search during the short pullback, without recording a manual dismissal.
+        if world != nil {
+            sky.system.takeOverArrival()
         } else {
-            var end = camera
-            end.focus = sky.stars[i].position
-            end.radius = 0.65
-            sky.globe.zoom = 1
-            surfaceWanted = true
-            flyToStar(end,seconds:0.85)
+            pullBackFromStar(origin)
         }
+        suggest(origin)
     }
 
     private func inspect(_ target: Stop, origin: SIMD2<Float>?) {
@@ -726,7 +721,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             if attended >= 6 { engage("Long look") }
         }
         if world != nil { return stepWorld(dt) }
-        if autoGuide && selected == nil && stop == nil {
+        if startingGuide && pullback == nil {
             if !choosing { advanceAI() }
             return true
         }
@@ -746,7 +741,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             }
         } else if transitioning {
             if reduced { surfacePhase = onSurface ? 1 : 0 }
-            else { surfacePhase = onSurface ? min(1,surfacePhase+dt/1.2) : max(0,surfacePhase-dt/0.32) }
+            else { surfacePhase = onSurface ? min(1,surfacePhase+dt/1.2) : StarPullback.advance(surfacePhase,by:dt) }
         }
         if let pullback {
             camera.radius = pullback.radius(at:surfacePhase)

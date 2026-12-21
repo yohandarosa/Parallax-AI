@@ -138,6 +138,10 @@ struct StarPullback {
     let startRadius: Float
     let endRadius: Float
 
+    static func advance(_ phase: Float, by dt: Float) -> Float {
+        max(0,phase - dt/0.32)
+    }
+
     func radius(at currentPhase: Float) -> Float {
         let t = min(1,max(0,currentPhase/max(phase,0.001)))
         let eased = t*t*(3-2*t)

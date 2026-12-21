@@ -197,6 +197,19 @@ struct Check {
             }
             precondition(abs(path.radius(at:phase)-0.55) < 0.00001 && last == 9)
         }
+        for fps in [30,60,120] {
+            let dt = 1 / Float(fps)
+            var phase: Float = 1
+            var elapsed: Float = 0
+            while phase > 0 {
+                let next = StarPullback.advance(phase,by:dt)
+                precondition(next < phase && next >= 0)
+                phase = next
+                elapsed += dt
+            }
+            precondition(elapsed >= 0.32 && elapsed < 0.32+dt)
+            precondition(StarPullback.advance(phase,by:dt) == 0)
+        }
         precondition(StarPullback.ringOpacity(amount:0) == 1)
         precondition(StarPullback.ringOpacity(amount:0.3) == 0)
         print("OK surface threshold, continuous pinch, camera pullback and selection ring")
