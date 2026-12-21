@@ -58,7 +58,7 @@ The shipped model matched the teacher on **448 of 600** stellar choices, up from
 
 An [eight-feature LinUCB policy](App/AI/SessionGuide.swift) updates locally while the model weights stay frozen. A long look, a comparison or a quick exit changes the ranking. Autoplay alone earns no reward. Swift combines the ranking with topic and framing preferences, then selects a camera move and fills the panel from the catalog.
 
-In the [session test](Tests/CheckSession.swift), the same shortlist and model scores lead to different choices. Repeated quick exits shift the guide from planets to stellar size. In a separate session, four positive color interactions steer it toward a light comparison.
+In the [session test](Tests/CheckSession.swift) with **Adaptive** focus, the same shortlist and model scores lead to different choices. Repeated quick exits shift the guide from planets to stellar size. In a separate session, four positive color interactions steer it toward a light comparison.
 
 [Training notes and limitations](Training/README.md) · [Adapter weights](Training/Artifacts/Parallax-r8.safetensors) · [Session tests](Tests/CheckSession.swift)
 

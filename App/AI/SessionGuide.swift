@@ -233,7 +233,7 @@ struct SessionGuide: Codable {
     private var interests = [Interest:Evidence]()
     private var views = [Shot:Evidence]()
     private(set) var feedback = 0
-    var focus = Interest.adaptive
+    var focus = Interest.planets
     var stars = Set<Int>()
     var worlds = Set<String>()
 

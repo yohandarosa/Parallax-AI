@@ -17,6 +17,8 @@ struct CheckSession {
         let buildTime = Date().timeIntervalSince(startTime)
         let timer = Date()
         var visitor = SessionGuide()
+        precondition(visitor.focus == .planets && visitor.seeksHosts)
+        precondition(SessionGuide.restore(nil).focus == .planets)
         visitor.stars = [0]
         let last = stars.count-1
         let search = index.search(from:0,session:visitor,pivot:last)
@@ -32,6 +34,16 @@ struct CheckSession {
         }
         let cold = top(visitor)
         print("Cold",cold.topic.rawValue,cold.destination.index,"candidates",opts.map(\.index))
+        precondition(cold.topic == .planets && db.byStar[cold.destination.index] != nil)
+        // The current star is an anchor, even when it is itself a high-ranking host.
+        let trappist = db.starIndices[db.trappist]
+        let next = index.search(from:trappist,session:visitor,pivot:trappist)
+        precondition(!next.options.contains { $0.index == trappist })
+        let fromHost = visitor.rankStars(next.options,scores:nil,from:trappist,catalog:stars,
+            radii:radii,simbad:simbad,planets:db,canShowSurface:true,index:index)
+        precondition(fromHost.first?.topic == .planets)
+        print("OK Planets default and departure from TRAPPIST-1")
+        visitor.focus = .adaptive
         precondition(top(visitor,last).destination.index == last)
         let host = opts.first { db.byStar[$0.index] != nil }!.index
         let hx = index.rows[host].features
@@ -39,7 +51,9 @@ struct CheckSession {
         let value = visitor.policy.score(x)
         for _ in 0..<5 { visitor.record(.planets,features:hx) }
         precondition(visitor.policy.score(x) > value)
-        let restored = SessionGuide.restore(visitor.memory)
+        var restored = SessionGuide.restore(visitor.memory)
+        precondition(restored.focus == .planets)
+        restored.focus = .adaptive
         precondition(restored.policy.updates == 5 && restored.feedback == 5 && restored.stars.isEmpty)
         precondition(abs(restored.policy.score(x)-visitor.policy.score(x)) < 0.00001)
         let warm = top(restored)
@@ -51,6 +65,7 @@ struct CheckSession {
         precondition(visitor.policy.score(x) < value && skipped.topic != .planets)
         precondition(skipped.destination.index != warm.destination.index)
         var preferLight = SessionGuide()
+        preferLight.focus = .adaptive
         let color = opts.first { $0.kind == .color }!
         for _ in 0..<4 { preferLight.record(.light,features:index.rows[color.index].features) }
         let light = top(preferLight)
@@ -89,6 +104,7 @@ struct CheckSession {
             return state.rankStars(options,scores:scores,from:i,catalog:stars,radii:radii,
                 simbad:simbad,planets:db,canShowSurface:surface)
         }
+        state.focus = .adaptive
         let baseline = try plans(0)
         precondition(baseline.count > 1)
         for focus in Interest.allCases {
@@ -117,6 +133,7 @@ struct CheckSession {
         let fresh = try plans(80,surface:false)
         precondition(!fresh.isEmpty && fresh.allSatisfy { !state.stars.contains($0.destination.index) && $0.shot == .pair })
         state = SessionGuide()
+        state.focus = .adaptive
         let first = baseline[0]
         for _ in 0..<4 {
             state.record(first.topic,accepted:false)
