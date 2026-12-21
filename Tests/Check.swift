@@ -178,6 +178,30 @@ struct Check {
         print("OK projected star, inner and outer planets, close-up return and empty sky")
     }
 
+    static func checkNebulaReturn() {
+        for fps in [30,60,120] {
+            let dt = 1 / Float(fps)
+            for opening: Float in [0.2,1.3,2.5,12] {
+                var path = NebulaTransition()
+                path.advance(opening)
+                let initial = path.progress
+                path.close()
+                precondition(path.progress == initial)
+                for _ in 0..<fps {
+                    let before = path
+                    path.advance(dt)
+                    precondition(path.progress <= before.progress && path.mapOpacity >= before.mapOpacity)
+                    for zoom: Float in [0.55,1,1.65,3] {
+                        precondition(path.width(zoom:zoom) <= before.width(zoom:zoom))
+                    }
+                }
+                precondition(path.atMarker && path.mapOpacity == 1 && path.progress == 0)
+                precondition(path.width(zoom:3) == NebulaTransition.markerWidth)
+            }
+        }
+        print("OK nebula return during opening and after zoom at 30, 60 and 120 Hz")
+    }
+
     static func checkStarPullback() {
         var zoom: Float = 1
         var pinch = SurfacePinch()
@@ -247,6 +271,7 @@ struct Check {
         checkMapNavigation()
         checkMapFlight()
         checkStarPullback()
+        checkNebulaReturn()
         checkGestures()
         let catalog = try Source.load(URL(fileURLWithPath:"Data/GCNS.bin"))
         precondition(catalog.count == 331312 && catalog[0].id == 5853498713190525696)

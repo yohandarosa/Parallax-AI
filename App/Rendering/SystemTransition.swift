@@ -1,6 +1,28 @@
 import Foundation
 import simd
 
+/// A photo and its map marker share one path, even if the user closes it mid-flight.
+struct NebulaTransition {
+    static let markerWidth: Float = 0.23
+    private var phase: Float = 0
+    private(set) var closing = false
+
+    var progress: Float { SystemTransition(progress:phase).pullback }
+    var mapOpacity: Float { 1 - SystemTransition(progress:phase / 0.22).pullback }
+    var atMarker: Bool { phase == 0 }
+
+    func width(zoom: Float) -> Float {
+        Self.markerWidth + progress * (1.26 * zoom - Self.markerWidth)
+    }
+
+    mutating func finishOpening() { phase = 1 }
+    mutating func close() { closing = true }
+
+    mutating func advance(_ dt: Float) {
+        phase = closing ? max(0,phase - dt/0.95) : min(1,phase + dt/2.5)
+    }
+}
+
 /// Center is normalized to the viewport, radius to its width, as in the Metal shader.
 struct StarDisc {
     let center: SIMD2<Float>

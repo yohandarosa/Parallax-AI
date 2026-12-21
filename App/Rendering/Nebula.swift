@@ -14,22 +14,18 @@ final class Nebula {
     }
     var markers = [Marker]()
     var origin: SIMD2<Float>?
-    var progress: Float {
-        let t = min(1,elapsed/2.5)
-        return t*t*(3-2*t)
-    }
+    var transition = NebulaTransition()
     var image: MTLTexture?
     var field: Int?
     // Fade the map early so the photograph keeps its own stars and black levels.
     var mapOpacity: Float {
         guard field != nil else { return 1 }
         guard origin != nil else { return 0 }
-        return 1 - SystemTransition(progress: elapsed / 0.55).pullback
+        return transition.mapOpacity
     }
     var zoom: Float = 1
     var offset = SIMD2<Float>.zero
     var departure: Float = 0
-    var elapsed: Float = 0
     var time: Float = 0
     var centerY: Float = 0.41
 
@@ -75,15 +71,15 @@ final class Nebula {
         let aspect = size.x/size.y
         guard field != nil else {
             for m in markers {
-                cloud(encoder,image:m.image,center:m.center,aspect:aspect,width:0.23,eye:[0,0,0,0.94])
+                cloud(encoder,image:m.image,center:m.center,aspect:aspect,width:NebulaTransition.markerWidth,eye:[0,0,0,0.94])
             }
             return markers.count
         }
         guard let image else { return 0 }
-        let smooth = progress
+        let smooth = transition.progress
         let fade = 1-departure*departure*(3-2*departure)
-        let extent = zoom * (0.23 + smooth*1.03)*(0.58+0.42*fade)
-        let arc = SIMD2<Float>(sin(time*0.59)*0.20,cos(time*0.61)*0.105) * smooth + offset
+        let extent = transition.width(zoom:zoom)*(0.58+0.42*fade)
+        let arc = (SIMD2<Float>(sin(time*0.59)*0.20,cos(time*0.61)*0.105) + offset) * smooth
         let end = SIMD2<Float>(0.5,centerY)
         let center = end + ((origin ?? end)-end)*(1-smooth)
         let opacity = origin == nil ? 0.12 + 0.88*smooth : 0.94 + 0.06*smooth

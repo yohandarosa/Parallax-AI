@@ -637,6 +637,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         let restore = direct
         if stop != nil { mode = priorMode }
         direct = nil
+        sky.nebula.transition = NebulaTransition()
         sky.cluster = nil
         sky.nebula.origin = nil
         sky.nebula.field = nil
@@ -665,7 +666,8 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         dwell = 0
         sky.nebula.zoom = 1
         sky.nebula.departure = 0
-        sky.nebula.elapsed = reduced ? 3 : 0
+        sky.nebula.transition = NebulaTransition()
+        if reduced { sky.nebula.transition.finishOpening() }
         sky.nebula.time = 0
         sky.nebula.offset = .zero
         var end = camera
@@ -715,6 +717,11 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         if let benchmark { return benchmark.running }
         #endif
         guard !modal, !paused else { return false }
+        if sky.nebula.transition.closing {
+            sky.nebula.transition.advance(dt)
+            if reduced || sky.nebula.transition.atMarker { leaveTour() }
+            return true
+        }
         if !autoGuide && !directory && flight == nil &&
             (world != nil || onSurface || stop != nil) {
             attended += min(dt,0.1)
@@ -755,7 +762,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         if flight != nil { stepFlight(dt); return true }
         let standalonePhoto = direct?.stop.plate != nil && !reduced && !manualCamera
         if standalonePhoto || autoGuide, stop?.plate != nil {
-            sky.nebula.elapsed += dt
+            sky.nebula.transition.advance(dt)
             if !reduced {
                 sky.nebula.time += dt
                 if autoGuide {
@@ -803,6 +810,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
     }
 
     func handleTap(id: String, pointPt: CGPoint) {
+        guard !sky.nebula.transition.closing else { return }
         switch id {
         case "field", "scrollSystems", "benchmark", "endBenchmark": break
         case "novice" where !expert, "expert" where expert: break
@@ -902,7 +910,14 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         case "home":
             exitEarly()
             interruptGuide()
-            leaveTour()
+            // Keep the photo texture and the original camera until the marker takes over.
+            if !reduced, stop?.plate != nil, sky.nebula.origin != nil, !sky.nebula.transition.atMarker {
+                drag = nil
+                sky.nebula.transition.close()
+                render()
+            } else {
+                leaveTour()
+            }
         case "field":
             if spectralTour { settleSurfaceFlight() }
             if onSurface {
@@ -915,7 +930,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
                 interruptGuide()
                 engage("Photo zoom")
                 sky.nebula.zoom = sky.nebula.zoom > 1 ? 1 : 1.65
-                sky.nebula.elapsed = 3
+                sky.nebula.transition.finishOpening()
                 sky.nebula.departure = 0
                 break
             }
@@ -953,6 +968,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
     }
 
     func handleTouchBegan(pointPt: CGPoint, time: CFTimeInterval) -> Bool {
+        guard !sky.nebula.transition.closing else { return false }
         feedback.prepare()
         guard !modal else { return false }
         if directory {
@@ -1004,7 +1020,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         if stop?.plate != nil {
             let delta = SIMD2<Float>(Float(pointPt.x-old.x),Float(pointPt.y-old.y))*0.003
             sky.nebula.offset = simd_clamp(sky.nebula.offset-delta,SIMD2(repeating:-0.55),SIMD2(repeating:0.55))
-            sky.nebula.elapsed = 3
+            sky.nebula.transition.finishOpening()
             sky.nebula.departure = 0
             drag = pointPt
             return
@@ -1034,7 +1050,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             consumePinch = false
             surfacePinch = SurfacePinch()
         }
-        guard !consumePinch else { return }
+        guard !consumePinch, !sky.nebula.transition.closing else { return }
         if world != nil {
             let o = sky.system
             let point = SIMD2<Float>(Float(centerPt.x),Float(centerPt.y))
@@ -1080,7 +1096,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         if stop?.plate != nil {
             engage("Photo zoom")
             sky.nebula.zoom = min(3,max(0.55,sky.nebula.zoom*exp2(delta*1.55)))
-            sky.nebula.elapsed = 3
+            sky.nebula.transition.finishOpening()
             sky.nebula.departure = 0
             return
         }
