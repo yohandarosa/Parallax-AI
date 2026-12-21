@@ -1457,23 +1457,17 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         ctx.addRect(CGRect(x:0,y:0,width:w,height:top+85),fill:[0.005,0.008,0.012,skyMap ? 0.42 : 0.94],
                     fillBottom:[0.005,0.008,0.012,0],layer:.cardOverlays)
         let photo = stop?.plate
-        let back = world != nil || stop != nil || selected != nil
-        let title = "P A R A L L A X   A I"
-        let titleX: CGFloat = back ? 63 : margin
-        let titleWidth = w-titleX-115
-        if back {
-            // The chevron and wordmark form one button, including for VoiceOver.
-            let width = min(titleWidth,ctx.atlas.measureWidth(text:title,role:.semibold,sizePt:13))
-            let rect = CGRect(x:12,y:top,width:titleX+width+8-12,height:46)
-            symbol("chevron.left",35,rect.midY,18,white)
-            hit(world == nil ? "home" : "exitWorld",
-                focus == .overview ? "Back to map" : "Back to system",rect)
-        }
-        fitted(title,titleX,top+14,13,white,.semibold,width:titleWidth)
+        // Reserve both trailing controls so the title stays fixed during transitions.
+        icon("settings","Settings","gearshape",12,top)
+        let titleX: CGFloat = 63
+        fitted("P A R A L L A X   A I",titleX,top+14,13,white,.semibold,width:w-titleX-115)
         if world != nil && !autoGuide && focus == .overview {
             icon("systems","Systems","list.bullet",w-110,top)
         }
-        icon("settings","Settings","gearshape",w-60,top)
+        if world != nil || stop != nil || selected != nil {
+            let destination = world != nil && focus != .overview ? "system" : "map"
+            icon(world == nil ? "home" : "exitWorld","Close and return to " + destination,"xmark",w-60,top)
+        }
         func aiButton() {
             let title = autoGuide ? (paused ? "Resume exploration" : "Pause") :
                 (selected == nil && stop == nil && world == nil ? "Explore with AI" : "Explore from here")
@@ -1546,8 +1540,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             o.portraitRadius = Float(min(w*0.38,scene.height*0.39))
             o.layout(width:Float(w),height:Float(h),projection:sky.frame.project(star))
             if let arrival = o.guidedArrival, arrival.entry < 0.6 {
-                let area = CGRect(x:0,y:0,width:w,height:card-22)
-                ctx.registerHit(HitRegion(id:"worldField",rectPt:area,role:.image,label:"Approaching "+host.host))
+                ctx.registerHit(HitRegion(id:"worldField",rectPt:field,role:.image,label:"Approaching "+host.host))
                 let ring = CGRect(x:CGFloat(o.starCenter.x)-18,y:CGFloat(o.starCenter.y)-18,width:36,height:36)
                 if field.contains(ring), o.starHitRadius > 0, arrival.zoom < 0.3 {
                     ctx.addRect(ring,radiusPt:18,fill:.zero,border:ice,borderWidthPt:1.2,
@@ -1563,8 +1556,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             if focus == .host {
                 let y = controlY - (expert ? 154 : 120)
                 field = CGRect(x:0,y:skyTop,width:w,height:y-skyTop-18)
-                let tapArea = CGRect(x:0,y:0,width:w,height:y-18)
-                ctx.registerHit(HitRegion(id:"worldField",rectPt:tapArea,role:.image,
+                ctx.registerHit(HitRegion(id:"worldField",rectPt:field,role:.image,
                     label:host.host+", tap to return to the system"))
                 let panel = CGRect(x:10,y:y-18,width:w-20,height:bottom-y+30)
                 ctx.addLiquidGlass(panel,radiusPt:30,tint:[0.026,0.052,0.088,0.24],
@@ -1577,9 +1569,8 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
                 aiButton()
                 return
             }
-            let tapArea = CGRect(x:0,y:0,width:w,height:card-22)
             let sceneLabel = zoomed ? p.name+", tap to return to the system" : "System "+host.host
-            ctx.registerHit(HitRegion(id:"worldField",rectPt:tapArea,role:.image,label:sceneLabel))
+            ctx.registerHit(HitRegion(id:"worldField",rectPt:field,role:.image,label:sceneLabel))
             var occupied = [CGRect]()
             if !zoomed && o.focus<0.2 && o.hostFocus<0.2 && o.entry>0.85 {
                 occupied.append(CGRect(x:CGFloat(o.starCenter.x)-28,y:CGFloat(o.starCenter.y)-28,width:56,height:56))
@@ -1696,12 +1687,11 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         sky.globe.centerY = Float(portrait.midY/h)
         sky.globe.radius = Float(min(w*0.364,portrait.height*0.37)/w)
         let fieldLabel = photo == nil ? "3D Gaia map" : "Hubble image, tap to zoom"
-        let tapArea = onSurface ? CGRect(x:0,y:0,width:w,height:field.maxY) : field
         let showDistance = mapFlight.navigated && stop == nil && !onSurface && !autoGuide
         let solarDistance = showDistance ? readout.solarDistance(sky.frame.solarDistancePC) : ""
         let sceneLabel = onSurface ? "Simulated surface, drag to rotate or tap to return to the map" :
             (showDistance ? fieldLabel + ", " + solarDistance : fieldLabel)
-        ctx.registerHit(HitRegion(id:"field",rectPt:tapArea,role:.image,label:sceneLabel))
+        ctx.registerHit(HitRegion(id:"field",rectPt:field,role:.image,label:sceneLabel))
         var reserved = [CGRect]()
         let debugY = top + (showDistance ? 88 : 52)
         if showDistance {
