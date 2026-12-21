@@ -104,11 +104,20 @@ Each pair shows the [first run](Benchmarks/Results/frames-simulator.csv) and [re
 
 **Why ZeroKit?** The same Metal compositor draws the sky, samples it for glass and draws the controls. At full range the flat overlay added three draws, and switching to glass added seven more. These are costs within ZeroKit. CPU encoding varied across runs. A speed comparison with UIKit or SwiftUI needs an equivalent second implementation and measurements on physical hardware.
 
-### Flying through 300,000 stars in SwiftUI and Metal
+### SwiftUI Canvas vs. Metal
 
-[Starfield Lab](Benchmarks/StarfieldLab) replays the same flight through 300,000 Gaia sources. On an iPhone 18 Pro simulator running on an M4 Pro, a single Metal point draw sustained **60 updates/s**. The fastest SwiftUI Canvas reached **14.92–15.00 updates/s** with grouped paths. Individual circles reached **9.75–9.83**.
+> **300,000 stars. From 9.7 to 60 updates per second.**
+>
+> **6.2× higher rendering update rate with Metal.**<br>
+> One draw call.
 
-That is **4.00–4.02× the update rate** of the faster Canvas across two Release runs. The counter measures drawing callbacks and command submissions. Displayed FPS on a physical iPhone remains unmeasured. Both versions use a SwiftUI overlay, so this comparison measures the star renderer independently of ZeroKit.
+![Rendering updates per second on the iPhone 18 Pro simulator. SwiftUI Canvas 9.7, grouped Canvas 15.2, Metal 60.0.](Docs/Media/starfield-benchmark.svg)
+
+The chart shows the first three six-second passes of [run two](Benchmarks/StarfieldLab/Results/simulator-2.csv) on an iPhone 18 Pro simulator running on an M4 Pro. The **6.2×** peak compares the slowest individual-circle Canvas pass (58 updates) with Metal (360 updates) on the same flight.
+
+Across [both Release runs](Benchmarks/StarfieldLab#results), grouping circles into paths brought Canvas to **14.92–15.00 updates/s**. Metal sustained **60 updates/s**, or **4.00–4.02×** the optimized Canvas rate.
+
+The benchmark counts drawing callbacks and command submissions. Displayed FPS on a physical iPhone remains unmeasured. Both versions use the same SwiftUI overlay, so this test isolates the star renderer and excludes ZeroKit.
 
 [Run the iOS comparison](Benchmarks/StarfieldLab#run-it) · [Raw samples](Benchmarks/StarfieldLab/Results) · [Offscreen macOS Canvas benchmark](Benchmarks/README.md#what-does-swiftui-canvas-cost)
 
