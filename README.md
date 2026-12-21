@@ -104,7 +104,15 @@ Each pair shows the [first run](Benchmarks/Results/frames-simulator.csv) and [re
 
 **Why ZeroKit?** The same Metal compositor draws the sky, samples it for glass and draws the controls. At full range the flat overlay added three draws, and switching to glass added seven more. These are costs within ZeroKit. CPU encoding varied across runs. A speed comparison with UIKit or SwiftUI needs an equivalent second implementation and measurements on physical hardware.
 
-**What about SwiftUI?** I also tested [one SwiftUI Canvas](Benchmarks/README.md#what-does-swiftui-canvas-cost) on the M4 Pro. With **300,000 Gaia sources**, around 39,566 landed in the viewport. Projecting the catalog on the CPU and issuing drawing commands took **7.3 ms** per sample with individual circles and **4.4 ms** with grouped paths at the median. Grouping made the complete bitmap export slower. The test measures offscreen drawing on macOS, so it cannot establish a live iPhone FPS advantage for ZeroKit.
+### Flying through 300,000 stars in SwiftUI and Metal
+
+[Starfield Lab](Benchmarks/StarfieldLab) replays the same flight through 300,000 Gaia sources. On an iPhone 18 Pro simulator running on an M4 Pro, a single Metal point draw sustained **60 updates/s**. The fastest SwiftUI Canvas reached **14.92–15.00 updates/s** with grouped paths. Individual circles reached **9.75–9.83**.
+
+That is **4.00–4.02× the update rate** of the faster Canvas across two Release runs. The counter measures drawing callbacks and command submissions. Displayed FPS on a physical iPhone remains unmeasured. Both versions use a SwiftUI overlay, so this comparison measures the star renderer independently of ZeroKit.
+
+[Run the iOS comparison](Benchmarks/StarfieldLab#run-it) · [Raw samples](Benchmarks/StarfieldLab/Results) · [Offscreen macOS Canvas benchmark](Benchmarks/README.md#what-does-swiftui-canvas-cost)
+
+### Search and guide latency
 
 In a separate **native macOS** benchmark on the same M4 Pro, the full search took **5.98 ms** and tap picking took **1.91 ms**. A complete guide decision took **46.64 ms** including search, feature extraction, Q8 inference and session ranking. Each figure is the median of 40 warm trials.
 
