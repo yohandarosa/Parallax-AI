@@ -5,7 +5,7 @@
 <h1 align="center">Parallax AI</h1>
 <p align="center">
   <strong>An AI-native universe explorer.</strong><br><br>
-  331,312 Gaia sources. One UIView for the entire explorer.<br>
+  331,312 Gaia sources. One custom UIView. Zero subviews.<br>
   An on-device AI guide that decides what to show, where to go and how to present it.<br><br>
   <strong>No cloud. No chatbot. Just exploration.</strong>
 </p>
@@ -17,13 +17,13 @@
 </p>
 
 <p align="center">
-  <img src="Docs/Media/approach.jpg" width="30%" alt="TRAPPIST-1 centered in the Gaia star field">
-  <img src="Docs/Media/photosphere.jpg" width="30%" alt="A simulated close-up of TRAPPIST-1">
-  <img src="Docs/Media/system.jpg" width="30%" alt="The same star viewed from the orbit of TRAPPIST-1 e">
+  <img src="Docs/Media/approach.gif" width="30%" alt="Flying through the Gaia star field toward TRAPPIST-1">
+  <img src="Docs/Media/photosphere.gif" width="30%" alt="Zooming in on the simulated photosphere of TRAPPIST-1">
+  <img src="Docs/Media/system.gif" width="30%" alt="Seven planets on simulated orbits around TRAPPIST-1, with planet e highlighted">
 </p>
 
 <p align="center">
-  <a href="Docs/Media/Parallax-TRAPPIST-1.mp4"><strong>Watch the flight to TRAPPIST-1</strong></a> ·
+  <a href="Docs/Media/Parallax-TRAPPIST-1.mp4"><strong>Watch the full flight to TRAPPIST-1</strong></a> ·
   <a href="#the-on-device-ai-guide">On-device AI</a> ·
   <a href="#ios-performance-with-zerokit-and-metal">ZeroKit &amp; Metal</a> ·
   <a href="Benchmarks/README.md">Benchmarks</a> ·
@@ -67,13 +67,13 @@ I wrote the [forward pass in Swift](App/AI/GuideModel.swift). A dedicated actor 
 
 **1,200 of 1,200 decisions** matched the frozen PyTorch reference when [replayed in Swift](Benchmarks/Results/replay-m4-pro.txt). The largest absolute score difference across 720 inputs was 0.000237. This checks the fidelity of the port separately from the teacher evaluation above.
 
-### One UIView for the explorer, one draw for the stars
+### One custom UIView for the explorer, one draw for the stars
 
-[ZeroKit](https://github.com/OskarGroth/ZeroKit), by Oskar Groth and Cindori, renders the controls, typography and glass in a single `ZeroKitIOSCanvasView`. I added a [custom backdrop hook](Vendor/ZeroKit/Sources/ZeroKitCore/Compositor/Compositor.swift) so the sky and interface share the Metal compositor. Glass panels sample the live scene as you fly.
+The entire explorer lives in [`ZeroKitIOSCanvasView`](Vendor/ZeroKit/Sources/ZeroKitIOS/ZeroKitIOSCanvasView.swift), a custom UIKit `UIView` subclass backed by a `CAMetalLayer`. [ZeroKit](https://github.com/OskarGroth/ZeroKit), by Oskar Groth and Cindori, draws the controls, typography and glass. I added a [custom backdrop hook](Vendor/ZeroKit/Sources/ZeroKitCore/Compositor/Compositor.swift) so the sky and interface share the Metal compositor. Glass panels sample the live scene as you fly.
 
 [Explorer.loadView()](App/UI/Explorer.swift) assigns the canvas directly to the controller. A button is a draw command and a hit region. Opening Settings changes the commands sent to Metal without adding UIKit controls. The view count starts at the canvas and includes its descendants. It excludes the [window](App/Application.swift) and UIKit’s own hosting hierarchy. If initialization fails, a label replaces the canvas.
 
-Turn on **Settings → Performance & AI** to watch the view count while exploring. Both benchmark runs recorded **one canvas and zero subviews across 1,200 sampled frames**.
+Turn on **Settings → Performance & AI** to watch the view count while exploring. Across two [simulator traces](Benchmarks/README.md#how-much-work-reaches-metal), **all 1,200 sampled frames recorded one canvas and zero subviews**.
 
 ```swift
 // Explorer.swift
