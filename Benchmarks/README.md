@@ -1,10 +1,10 @@
-# Measuring Parallax
+# Measuring Parallax AI
 
 21 December 2026 · MacBook Pro · Apple M4 Pro, 14 CPU cores · 24 GB · macOS 27.0.1 · Xcode 27.2 · Swift 6.4.2
 
 ## How much work reaches Metal?
 
-Run the **Parallax** scheme in Debug. From the idle home map, open **Settings** and tap the speedometer next to Close. Keep the app in the foreground. The results appear after 600 submitted frames. Close the report to restore the previous map range.
+Run the **Parallax AI** scheme in Debug. From the idle home map, open **Settings** and tap the speedometer next to Close. Keep the app in the foreground. The results appear after 600 submitted frames. Close the report to restore the previous map range.
 
 The [frame sampler](../App/Rendering/FrameBenchmark.swift) holds the camera, text and panel bounds fixed. Each scene gets 30 warmup frames and 120 measurements. The last scene swaps the glass panel for a flat rounded rectangle. Both panels use ZeroKit. The test excludes marker thumbnails, guided flights and the live diagnostics overlay.
 

@@ -1,4 +1,4 @@
-# Parallax · Guide embarqué
+# Parallax AI · Guide embarqué
 
 Depuis la version 0.9, le classement final tient aussi compte de la session et des mesures disponibles. Voir [SessionGuide.swift](../App/AI/SessionGuide.swift). Les résultats ci-dessous évaluent uniquement le modèle de base et son adaptation LoRA avant cette personnalisation.
 
@@ -38,9 +38,9 @@ Les deux implémentations ont fait les mêmes 1 200 choix. L’écart absolu max
 
 ### Comparaison exploratoire avec Apple Intelligence
 
-[Journal des 40 décisions](Artifacts/comparison.txt) obtenu avec la cible macOS Release dans Xcode, en prenant une ligne sur 30 de chaque groupe de test. Le critère commun est la destination. Apple a répondu aux 40 requêtes. Le guide Apple utilise les instructions et les schémas de l’app. Parallax a été entraîné sur les critères éditoriaux du test et dispose de caractéristiques calculées spécifiquement pour cette tâche. Les moteurs reçoivent les mêmes destinations, sous des représentations différentes. Les temps Apple comprennent la création d’une session et la génération structurée. Les temps LoRA couvrent le calcul des scores à partir des entrées encodées, modèle chargé. Ce petit essai ne permet pas de classer les modèles en général.
+[Journal des 40 décisions](Artifacts/comparison.txt) obtenu avec la cible macOS Release dans Xcode, en prenant une ligne sur 30 de chaque groupe de test. Le critère commun est la destination. Apple a répondu aux 40 requêtes. Le guide Apple utilise les instructions et les schémas de l’app. Parallax AI a été entraîné sur les critères éditoriaux du test et dispose de caractéristiques calculées spécifiquement pour cette tâche. Les moteurs reçoivent les mêmes destinations, sous des représentations différentes. Les temps Apple comprennent la création d’une session et la génération structurée. Les temps LoRA couvrent le calcul des scores à partir des entrées encodées, modèle chargé. Ce petit essai ne permet pas de classer les modèles en général.
 
-| Cas | Apple | Règles | Parallax | Médiane Apple | Médiane Parallax |
+| Cas | Apple | Règles | Parallax AI | Médiane Apple | Médiane Parallax AI |
 |---|---:|---:|---:|---:|---:|
 | Étoiles | 3/20 | 13/20 | 17/20 | 640 ms | 24 ms |
 | Planètes | 3/20 | 11/20 | 15/20 | 476 ms | 35 ms |

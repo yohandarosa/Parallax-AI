@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="App/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="112" alt="Parallax, a blue planetary limb crossed by a white orbit">
+  <img src="App/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="112" alt="Parallax AI, a blue planetary limb crossed by a white orbit">
 </p>
 
-<h1 align="center">Parallax</h1>
+<h1 align="center">Parallax AI</h1>
 <p align="center">
   <strong>An AI-native universe explorer.</strong><br><br>
   331,312 real celestial objects. One UIView.<br>
@@ -122,7 +122,7 @@ The Hubble plates carry their own credits. The depth effect is visual. The stell
 
 Development happens on `develop`. The `main` branch tracks releases.
 
-Open [Parallax.xcodeproj](Parallax.xcodeproj) in Xcode 26 or newer. Choose **Parallax**, pick an iPhone simulator running iOS 17 or newer and press **⌘R**. Select a signing team for a physical device.
+Open [ParallaxAI.xcodeproj](ParallaxAI.xcodeproj) in Xcode 26 or newer. Choose **Parallax AI**, pick an iPhone simulator running iOS 17 or newer and press **⌘R**. Select a signing team for a physical device.
 
 The default guide and catalogs ship in the app. **Settings → Guide** also offers local rules and Apple Intelligence on supported devices. The optional SIMBAD lookup opens an external website.
 

@@ -1,8 +1,8 @@
-# Parallax · Field guide and data provenance
+# Parallax AI · Field guide and data provenance
 
-Offline iOS explorer of the Gaia Catalogue of Nearby Stars (GCNS). Open Parallax.xcodeproj with Xcode 26 or newer. Choose the Parallax scheme and an iOS 17+ iPhone simulator. Select your signing team for a physical device.
+Offline iOS explorer of the Gaia Catalogue of Nearby Stars (GCNS). Open ParallaxAI.xcodeproj with Xcode 26 or newer. Choose the Parallax AI scheme and an iOS 17+ iPhone simulator. Select your signing team for a physical device.
 
-## Exploring with Parallax 0.9
+## Exploring with Parallax AI 0.9
 
 - Drag with one finger to look around the map. Slide two fingers together to pan, spread them to fly forward or pinch inward to pull back. You can pan and zoom at the same time. The **From Sun** readout shows the virtual camera’s distance from the Sun in light-years and kilometers. The selected star has its own distance on its card. Recenter to reset the map. Tap **Explore with AI** to start a continuous journey. The same white button pauses and resumes it. A gesture returns control to you. **Explore from here** starts from the current object.
 - Tap a cluster or nebula on the map for an untimed visit. Back restores the previous map framing.
@@ -60,7 +60,7 @@ Depuis la racine du projet, lancer `bash Tools/check.sh` pour contrôler le bina
 
 ## Guide embarqué · moteurs et données
 
-Par défaut, **Parallax · LoRA** classe les actions autorisées avec une adaptation de FunctionGemma 270M IT embarquée dans le bundle. Le modèle fonctionne hors ligne avec Swift et Accelerate. Pour comparer les moteurs, ouvrir Settings et toucher Guide. Apple Intelligence requiert le modèle système disponible. Le troisième choix conserve le classement numérique Swift. Le moteur revient à Parallax au lancement.
+Par défaut, **Parallax AI · LoRA** classe les actions autorisées avec une adaptation de FunctionGemma 270M IT embarquée dans le bundle. Le modèle fonctionne hors ligne avec Swift et Accelerate. Pour comparer les moteurs, ouvrir Settings et toucher Guide. Apple Intelligence requiert le modèle système disponible. Le troisième choix conserve le classement numérique Swift. Le moteur revient à Parallax AI au lancement.
 
 Le bouton blanc lance la découverte continue. Le volet **Settings → AI Inspector** détaille le classement et les préférences apprises sur cet appareil.
 

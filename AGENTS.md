@@ -1,4 +1,4 @@
-# Parallax development
+# Parallax AI development
 
 Use Git Flow with `main` for releases and `develop` for ongoing work. For now, commit directly to `develop` and skip feature branches unless the maintainer requests a change.
 
