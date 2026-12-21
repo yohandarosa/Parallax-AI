@@ -1,0 +1,7 @@
+Load (ms) 44.10099983215332
+Swift 5.1343017 PyTorch 5.134226
+Swift 1.28915 PyTorch 1.2891726
+Swift 1.9218291 PyTorch 1.9218597
+720 scores, max abs error 0.00023651123 Batch 6 median / p95 (ms) 30.530929565429688 32.1049690246582
+star 600 trials, exact 448 destination 448 Swift/PyTorch agreement 600
+planet 600 trials, exact 368 destination 396 Swift/PyTorch agreement 600

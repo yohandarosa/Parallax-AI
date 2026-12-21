@@ -1,0 +1,53 @@
+{
+  "base": {
+    "star": {
+      "n": 600,
+      "exact": 0.3783,
+      "regret": 0.7365,
+      "destination": 0.3783
+    },
+    "planet": {
+      "n": 600,
+      "exact": 0.215,
+      "regret": 1.0501,
+      "destination": 0.51
+    }
+  },
+  "adapter": {
+    "star": {
+      "n": 600,
+      "exact": 0.7533,
+      "regret": 0.2078,
+      "destination": 0.7533
+    },
+    "planet": {
+      "n": 600,
+      "exact": 0.6133,
+      "regret": 0.2031,
+      "destination": 0.66
+    }
+  },
+  "mergedQ8": {
+    "star": {
+      "n": 600,
+      "exact": 0.7467,
+      "regret": 0.2086,
+      "destination": 0.7467
+    },
+    "planet": {
+      "n": 600,
+      "exact": 0.6133,
+      "regret": 0.2031,
+      "destination": 0.66
+    }
+  },
+  "rules": {
+    "star": {
+      "exact": 0.6983333333333334,
+      "destination": 0.6983333333333334
+    },
+    "planet": {
+      "destination": 0.49
+    }
+  }
+}

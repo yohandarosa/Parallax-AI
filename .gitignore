@@ -1,0 +1,13 @@
+.build/
+.build-log
+*.xcuserstate
+xcuserdata/
+.DS_Store
+all.csv
+nearest.csv
+
+__pycache__/
+*.pyc
+
+/Archive/
+.swiftpm/

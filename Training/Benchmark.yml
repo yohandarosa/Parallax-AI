@@ -1,0 +1,27 @@
+name: ParallaxBenchmark
+targets:
+  ParallaxBenchmark:
+    platform: macOS
+    deploymentTarget: "26.0"
+    type: tool
+    sources:
+      - Compare.swift
+      - ../App/Catalog/Planets.swift
+      - ../App/Catalog/Stars.swift
+      - ../App/Catalog/Simbad.swift
+      - ../App/Catalog/Guide.swift
+      - ../App/AI/GuideFeatures.swift
+      - ../App/AI/GuideModel.swift
+      - ../App/AI/Intelligence.swift
+      - ../App/Catalog/StellarProfile.swift
+    settings:
+      base:
+        SWIFT_VERSION: "5.0"
+        OTHER_SWIFT_FLAGS: "$(inherited) -Xcc -DACCELERATE_NEW_LAPACK -D GUIDE_BENCH"
+schemes:
+  ParallaxBenchmark:
+    build:
+      targets:
+        ParallaxBenchmark: all
+    run:
+      config: Release

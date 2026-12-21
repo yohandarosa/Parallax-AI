@@ -1,0 +1,9 @@
+5 warmups + 40 timed trials per row, nearest-rank p95
+331312 sources, 13252480 source bytes, 80 camera bytes
+Index build + release median 459.9272 ms  p95 467.7040 ms checksum 14912079
+CPU pick (310) median 0.0007 ms  p95 0.0007 ms checksum 1665
+CPU pick (8703) median 0.0209 ms  p95 0.0235 ms checksum 87079
+CPU pick (331312) median 1.9156 ms  p95 2.0521 ms checksum 4872889
+Full search median 6.0574 ms  p95 6.1800 ms checksum 54314810
+Q8 inference (8 actions) median 36.1527 ms  p95 36.8898 ms checksum -586665
+Search + features + Q8 + session ranking median 47.1180 ms  p95 47.7864 ms checksum 2815498

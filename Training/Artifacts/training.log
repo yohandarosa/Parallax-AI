@@ -1,0 +1,20 @@
+9600 decisions 5612 unique sources
+1200 decisions 701 unique sources
+1200 decisions 718 unique sources
+contexts 1030
+Loading weights:   0%|          | 0/236 [00:00<?, ?it/s]Loading weights:   0%|          | 1/236 [00:00<00:24,  9.71it/s]Loading weights: 100%|██████████| 236/236 [00:00<00:00, 1809.98it/s]
+parameters 268098176
+cache time 2.046381042106077
+valid base {'star': {'n': 600, 'exact': 0.3067, 'regret': 0.8682, 'destination': 0.3067}, 'planet': {'n': 600, 'exact': 0.235, 'regret': 0.995, 'destination': 0.505}}
+epoch 1 1.2069 {'star': {'n': 600, 'exact': 0.525, 'regret': 0.4514, 'destination': 0.525}, 'planet': {'n': 600, 'exact': 0.5917, 'regret': 0.2719, 'destination': 0.7067}}
+epoch 3 0.8942 {'star': {'n': 600, 'exact': 0.64, 'regret': 0.3528, 'destination': 0.64}, 'planet': {'n': 600, 'exact': 0.745, 'regret': 0.0623, 'destination': 0.7767}}
+epoch 5 0.882 {'star': {'n': 600, 'exact': 0.6817, 'regret': 0.2923, 'destination': 0.6817}, 'planet': {'n': 600, 'exact': 0.7417, 'regret': 0.0548, 'destination': 0.7617}}
+epoch 7 0.8425 {'star': {'n': 600, 'exact': 0.5767, 'regret': 0.3593, 'destination': 0.5767}, 'planet': {'n': 600, 'exact': 0.7617, 'regret': 0.0483, 'destination': 0.7867}}
+epoch 9 0.7817 {'star': {'n': 600, 'exact': 0.6667, 'regret': 0.3, 'destination': 0.6667}, 'planet': {'n': 600, 'exact': 0.765, 'regret': 0.0355, 'destination': 0.7767}}
+epoch 11 0.654 {'star': {'n': 600, 'exact': 0.7483, 'regret': 0.2029, 'destination': 0.7483}, 'planet': {'n': 600, 'exact': 0.78, 'regret': 0.0308, 'destination': 0.7983}}
+epoch 13 0.739 {'star': {'n': 600, 'exact': 0.7, 'regret': 0.2695, 'destination': 0.7}, 'planet': {'n': 600, 'exact': 0.7867, 'regret': 0.033, 'destination': 0.805}}
+epoch 15 0.727 {'star': {'n': 600, 'exact': 0.735, 'regret': 0.2289, 'destination': 0.735}, 'planet': {'n': 600, 'exact': 0.755, 'regret': 0.042, 'destination': 0.7733}}
+epoch 17 0.7337 {'star': {'n': 600, 'exact': 0.685, 'regret': 0.2515, 'destination': 0.685}, 'planet': {'n': 600, 'exact': 0.7717, 'regret': 0.0344, 'destination': 0.79}}
+epoch 19 0.6797 {'star': {'n': 600, 'exact': 0.75, 'regret': 0.2256, 'destination': 0.75}, 'planet': {'n': 600, 'exact': 0.77, 'regret': 0.0379, 'destination': 0.7817}}
+TEST {'base': {'star': {'n': 600, 'exact': 0.3783, 'regret': 0.7365, 'destination': 0.3783}, 'planet': {'n': 600, 'exact': 0.215, 'regret': 1.0501, 'destination': 0.51}}, 'adapter': {'star': {'n': 600, 'exact': 0.7533, 'regret': 0.2078, 'destination': 0.7533}, 'planet': {'n': 600, 'exact': 0.6133, 'regret': 0.2031, 'destination': 0.66}}, 'mergedQ8': {'star': {'n': 600, 'exact': 0.7467, 'regret': 0.2086, 'destination': 0.7467}, 'planet': {'n': 600, 'exact': 0.6133, 'regret': 0.2031, 'destination': 0.66}}, 'rules': {'star': {'exact': 0.6983333333333334, 'destination': 0.6983333333333334}, 'planet': {'destination': 0.49}}}
+.build/gemma/Parallax.g8 101066848 4ef2d7629617fa52976cd3a3cc107ef6bf9098e08db8e82511afa47c0ad031dd
