@@ -130,19 +130,19 @@ FROM gcns.main
 
 The headline counts **331,312 distinct GCNS IDs**. Several layers describe the same stars. Adding their row counts would double-count objects.
 
-| Source | Bundled records | Use in the app |
+| Source | Bundled records | Purpose |
 |---|---:|---|
 | ESA Gaia / DPAC · [GCNS](https://dc.g-vo.org/tableinfo/gcns.main) | 331,312 | Positions, photometry, distances, parallaxes and [proper motions](Tools/astrometry.py) |
 | [GCNS cluster membership](https://dc.g-vo.org/tableinfo/gcns.hyacob) | 920 + 212 | Likely members of the Hyades and Coma Berenices |
 | [Gaia DR3 GSP-Phot](https://doi.org/10.1051/0004-6361/202243462) | 125,619 | [Estimated stellar radii](Tools/radii.py) in solar units |
 | [CDS / SIMBAD](https://doi.org/10.1051/aas:2000332) | 268,824 matches | [Identifiers and classifications](Tools/simbad.py), including 72,051 spectral types |
 | [NASA Exoplanet Archive · PSCompPars](https://doi.org/10.26133/NEA13) | 1,571 planets, 1,070 hosts | [Orbital parameters, radii and discovery data](Tools/planets.py) |
-| [Gaia DR3 via GAVO](https://dc.g-vo.org/tableinfo/gaia.dr3lite) | 42,353 directions | [Tangent-plane projections](Tools/fields.py) around the four Hubble pointings. 19 IDs also occur in GCNS |
+| [Gaia DR3 via GAVO](https://dc.g-vo.org/tableinfo/gaia.dr3lite) | 42,353 directions | [Tangent-plane projections](Tools/fields.py) for offline checks around four Hubble pointings. 19 IDs also occur in GCNS |
 | [ESA/Hubble and NASA](Docs/Reference.md#photographies-hubble) | 4 photographs | Orion, Omega, Butterfly and Ring nebulae, each with its own image credit |
 
 **Orbits.** Swift solves Kepler’s equation with accelerated time for 1,413 paths. Of those, 1,205 use catalog eccentricities and 208 use dashed circles for unknown eccentricity. The other 158 planets have no plotted orbit. Starting phases, inclinations, apparent sizes and procedural surfaces are illustrative. The optional habitable-zone ring uses [Kopparapu et al. (2014), Table 1](https://arxiv.org/abs/1404.5292).
 
-**Nebulae.** Inspired by [Gaia Web](https://ejtaal.github.io/gaia-web/gaia-web-starfield.html), the [nebula renderer](App/Rendering/Nebula.swift) uses image brightness to separate three textured layers. The relief is simulated. The surrounding DR3 points supply directions only. They carry no assumed gas depth or cluster membership.
+**Nebulae.** Inspired by [Gaia Web](https://ejtaal.github.io/gaia-web/gaia-web-starfield.html), the [nebula renderer](App/Rendering/Nebula.swift) uses image brightness to separate three textured layers. The relief is simulated. The map fades as the photograph opens. Only stars captured in the original exposure remain. The DR3 field extracts are retained for offline checks.
 
 [Source files, credits and reconstruction steps](Docs/Reference.md#provenance) · [Catalog checks](Tests/Check.swift)
 

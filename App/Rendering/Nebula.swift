@@ -4,8 +4,7 @@ import simd
 
 /// Local camera in units of one Hubble frame width. Depth is illustrative only.
 final class Nebula {
-    private let gas, points: MTLRenderPipelineState
-    private let fields: [MTLBuffer]
+    private let gas: MTLRenderPipelineState
     private let indices: MTLBuffer
     private let indexCount: Int
     struct Marker {
@@ -21,7 +20,12 @@ final class Nebula {
     }
     var image: MTLTexture?
     var field: Int?
-    var fieldCount: Int { field.map { fields[$0].length/32 } ?? 0 }
+    // Fade the map early so the photograph keeps its own stars and black levels.
+    var mapOpacity: Float {
+        guard field != nil else { return 1 }
+        guard origin != nil else { return 0 }
+        return 1 - SystemTransition(progress: elapsed / 0.55).pullback
+    }
     var zoom: Float = 1
     var offset = SIMD2<Float>.zero
     var departure: Float = 0
@@ -30,31 +34,17 @@ final class Nebula {
     var centerY: Float = 0.41
 
     init(device: MTLDevice,library: MTLLibrary) throws {
-        func pipeline(_ vertex: String,_ fragment: String, additive: Bool) throws -> MTLRenderPipelineState {
-            let d = MTLRenderPipelineDescriptor()
-            d.vertexFunction = library.makeFunction(name:vertex)
-            d.fragmentFunction = library.makeFunction(name:fragment)
-            let a = d.colorAttachments[0]!
-            a.pixelFormat = .bgra8Unorm
-            a.isBlendingEnabled = true
-            a.sourceRGBBlendFactor = .one
-            a.destinationRGBBlendFactor = additive ? .one : .oneMinusSourceAlpha
-            a.sourceAlphaBlendFactor = .zero
-            a.destinationAlphaBlendFactor = .one
-            return try device.makeRenderPipelineState(descriptor:d)
-        }
-        gas = try pipeline("gasVertex","gasFragment",additive:false)
-        points = try pipeline("fieldVertex","starLight",additive:true)
-        fields = try Plate.all.indices.map { k in
-            guard let url = Bundle.main.url(forResource:"Field\(k)",withExtension:"bin") else {
-                throw CocoaError(.fileNoSuchFile)
-            }
-            let data = try Data(contentsOf:url)
-            guard data.count == [2265,11630,21652,6806][k]*32,
-                  let b = data.withUnsafeBytes({device.makeBuffer(bytes:$0.baseAddress!,length:$0.count)})
-            else { throw CocoaError(.fileReadCorruptFile) }
-            return b
-        }
+        let d = MTLRenderPipelineDescriptor()
+        d.vertexFunction = library.makeFunction(name:"gasVertex")
+        d.fragmentFunction = library.makeFunction(name:"gasFragment")
+        let a = d.colorAttachments[0]!
+        a.pixelFormat = .bgra8Unorm
+        a.isBlendingEnabled = true
+        a.sourceRGBBlendFactor = .one
+        a.destinationRGBBlendFactor = .oneMinusSourceAlpha
+        a.sourceAlphaBlendFactor = .zero
+        a.destinationAlphaBlendFactor = .one
+        gas = try device.makeRenderPipelineState(descriptor:d)
         var grid = [UInt16]()
         for y in 0..<128 {
             for x in 0..<128 {
@@ -81,9 +71,9 @@ final class Nebula {
                                       indexBuffer:indices,indexBufferOffset:0,instanceCount:3)
     }
 
-    func draw(_ encoder: MTLRenderCommandEncoder, size: SIMD2<Float>, scale: Float) -> Int {
+    func draw(_ encoder: MTLRenderCommandEncoder, size: SIMD2<Float>) -> Int {
         let aspect = size.x/size.y
-        guard let field else {
+        guard field != nil else {
             for m in markers {
                 cloud(encoder,image:m.image,center:m.center,aspect:aspect,width:0.23,eye:[0,0,0,0.94])
             }
@@ -96,16 +86,9 @@ final class Nebula {
         let arc = SIMD2<Float>(sin(time*0.59)*0.20,cos(time*0.61)*0.105) * smooth + offset
         let end = SIMD2<Float>(0.5,centerY)
         let center = end + ((origin ?? end)-end)*(1-smooth)
-        var info = SIMD4<Float>(aspect,center.x,extent,center.y)
-        var eye = SIMD4<Float>(arc.x,arc.y,scale,fade*(origin == nil ? 0.12+0.88*smooth : smooth))
-        encoder.setVertexBytes(&info,length:16,index:0)
-        encoder.setVertexBytes(&eye,length:16,index:1)
-        encoder.setRenderPipelineState(points)
-        encoder.setVertexBuffer(fields[field],offset:0,index:2)
-        encoder.drawPrimitives(type:.point,vertexStart:0,vertexCount:fields[field].length/32)
-        if origin != nil { eye.w = fade*(0.94+0.06*smooth) }
-        cloud(encoder,image:image,center:center,aspect:aspect,width:extent,eye:eye)
-        return 2
+        let opacity = origin == nil ? 0.12 + 0.88*smooth : 0.94 + 0.06*smooth
+        cloud(encoder,image:image,center:center,aspect:aspect,width:extent,eye:[arc.x,arc.y,0,fade*opacity])
+        return 1
     }
 
     static let shader = """
@@ -161,21 +144,6 @@ final class Nebula {
         else { alpha=0.25f+0.75f*smoothstep(0.025f,0.32f,max(lum,max(color.r,color.b))); }
         alpha *= edge*v.fade;
         return float4(color*alpha,alpha);
-    }
-
-    struct SkyDirection { float4 projected; uint4 identity; };
-    vertex Point fieldVertex(uint i [[vertex_id]],constant float4 &view [[buffer(0)]],
-                             constant float4 &eye [[buffer(1)]],device const SkyDirection *stars [[buffer(2)]]) {
-        float4 star=stars[i].projected;
-        Point p;
-        // A direction-only background. No distance or physical association is assigned.
-        float2 xy=star.xy+eye.xy*0.30f;
-        p.clip=float4(2*view.y-1+2*xy.x*view.z,1-2*view.w-2*xy.y*view.z*view.x,0.5f,1);
-        float b=saturate((21-star.z)/12.0f);
-        p.diameter=eye.z*(4.2f+11*b*b);
-        p.energy=(0.6f+1.3f*b)*sqrt(eye.w);
-        p.tint=isfinite(star.w) ? mix(float3(0.55,0.79,1),float3(1,0.65,0.42),smoothstep(0.3f,3.8f,star.w)) : float3(1);
-        return p;
     }
     """
 }

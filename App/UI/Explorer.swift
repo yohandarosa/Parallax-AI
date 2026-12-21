@@ -68,7 +68,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
     private var sampledAt: TimeInterval = 0
     private var projected = 0
     private var debugText = ""
-    private var mode = 1
+    private var mode = 0
     private var limits = [Int]()
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
@@ -91,7 +91,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             limits = [sky.stars.count, sky.stars.prefix { $0.pc <= 30 }.count,
                       sky.stars.prefix { $0.pc <= 10 }.count]
             sky.count = limits[mode]
-            camera.radius = 9
+            camera.radius = mapRadius
             camera.yaw = 0.19
             // Draw the sky before ZeroKit samples the backdrop for its glass panels.
             canvas.compositor.customBackdrop = sky.draw
@@ -308,7 +308,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
     private var inspector = false
     private var markers = true
     private var modal: Bool { settings || about || detailOpen }
-    private var priorMode = 1
+    private var priorMode = 0
     private var indexTask: Task<DiscoveryIndex,Never>!
     private static let memoryKey = "guide.preferences.v1"
     private var session = SessionGuide.restore(UserDefaults.standard.data(forKey:Explorer.memoryKey)) {
@@ -1269,7 +1269,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
                 let lines = ["ESA Gaia / DPAC · Gaia Collaboration","Catalogue of Nearby Stars (2021)",
                     "GAVO · gcns.main · XYZ and solar distances",
                     "Clusters · gcns.hyacob · A&A 649, A6",
-                    "Hubble fields · GAVO gaia.dr3lite · directions",
+                    "Hubble photos · original stars only",
                     "Gaia DR3 · GSP-Phot radius estimates","Color based on BP − RP or spectral type.",
                     "Simulated surfaces and nebula depth.",
                     "NASA periods and eccentricities when available.",
@@ -1452,7 +1452,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             let hud = CGRect(x:15,y:y,width:min(w-30,340),height:102)
             ctx.addRect(hud,radiusPt:12,fill:[0.008,0.017,0.023,0.9],layer:.overlay)
             let count = sky.submittedCount
-            let fieldStats = photo != nil ? "Hubble field · \(sky.nebula.fieldCount) points sent" :
+            let fieldStats = photo != nil ? "Hubble photo · \(count) map points sent" :
                 "Gaia  \(projected) in view / \(count) sent"
             let time = trace.milliseconds.map { "\($0) ms" } ?? "—"
             let topic = world != nil ? (comparison?.1.rawValue.capitalized ?? "Planets") : proposal?.topic.rawValue ?? session.focus.rawValue

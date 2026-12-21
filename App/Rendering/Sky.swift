@@ -64,12 +64,11 @@ final class Sky {
     }
 
     // Keep exactly the same Gaia background while pulling back from an existing star.
-    var submittedCount: Int { count }
+    var submittedCount: Int { system.host == nil && nebula.mapOpacity == 0 ? 0 : count }
 
     // Count projected point centres in the viewport. Diagnostic only, sampled twice per second.
     func projectedSources() -> Int {
         let planetary = system.host != nil
-        if !planetary, nebula.field != nil, nebula.origin == nil || nebula.progress >= 1 { return 0 }
         let width = frame.screen.x, height = frame.screen.y
         var n = 0
         for i in 0..<submittedCount {
@@ -82,9 +81,8 @@ final class Sky {
     func draw(_ encoder: MTLRenderCommandEncoder, _ size: SIMD2<Float>) -> Int {
         let factor = size.x / frame.screen.x
         let planetary = system.host != nil
-        let layers = planetary ? 0 : nebula.draw(encoder,size:size,scale:factor)
-        let fade: Float = nebula.field == nil ? 1 : (nebula.origin == nil ? 0 : 1-nebula.progress)
-        guard fade > 0 else { return layers }
+        let fade: Float = planetary ? 1 : nebula.mapOpacity
+        guard fade > 0 else { return nebula.draw(encoder,size:size) }
         var uniforms = frame
         uniforms.forward.w = planetary ? Float(system.starIndex+1) : 0
         uniforms.right.w = planetary ? 0 : Float((cluster ?? -1)+1)
@@ -100,6 +98,7 @@ final class Sky {
         encoder.setVertexBuffer(membership,offset:0,index:2)
         encoder.drawPrimitives(type: .point,vertexStart: 0,vertexCount: submittedCount)
         if planetary { return 1+system.draw(encoder,size:size,factor:factor) }
+        let layers = nebula.draw(encoder,size:size)
         return layers+1+globe.draw(encoder,size:size)
     }
 
