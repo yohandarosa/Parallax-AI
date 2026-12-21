@@ -238,7 +238,10 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
 
     private func scrollSystems(_ p: CGPoint) {
         let u = (p.x-catalogSlider.minX)/max(1,catalogSlider.width)
-        page = max(0,min(pages-1,Int((u*CGFloat(pages-1)).rounded())))
+        let next = max(0,min(pages-1,Int((u*CGFloat(pages-1)).rounded())))
+        guard next != page else { return }
+        page = next
+        pulse(0.25)
         render()
     }
 
@@ -787,7 +790,30 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
 
     // MARK: - Touch and gesture handling
 
+    private lazy var feedback: UIImpactFeedbackGenerator = {
+        if #available(iOS 17.5, *) {
+            return UIImpactFeedbackGenerator(style: .soft, view: view)
+        }
+        return UIImpactFeedbackGenerator(style: .soft)
+    }()
+    private var lastPulse: TimeInterval = 0
+
+    private func pulse(_ intensity: CGFloat = 0.4) {
+        // Keep fast scrubbing tactile without buzzing on every page crossed.
+        let now = CACurrentMediaTime()
+        guard now - lastPulse >= 0.10 else { return }
+        lastPulse = now
+        feedback.impactOccurred(intensity: intensity)
+    }
+
     func handleTap(id: String, pointPt: CGPoint) {
+        switch id {
+        case "field", "scrollSystems", "benchmark", "endBenchmark": break
+        case "novice" where !expert, "expert" where expert: break
+        case "prevPage" where page == 0, "nextPage" where page == pages-1: break
+        case "ai", "hostStar", "worldField", "surface": pulse(0.52)
+        default: pulse()
+        }
         switch id {
         #if DEBUG
         case "benchmark":
@@ -884,10 +910,12 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         case "field":
             if spectralTour { settleSurfaceFlight() }
             if onSurface {
+                pulse()
                 returnToMap()
                 return
             }
             if stop?.plate != nil {
+                pulse()
                 interruptGuide()
                 engage("Photo zoom")
                 sky.nebula.zoom = sky.nebula.zoom > 1 ? 1 : 1.65
@@ -912,6 +940,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
                 index = sky.frame.pick(point,stars:sky.stars[..<sky.count])
             }
             if let i = index {
+                pulse(0.52)
                 if stop != nil { direct = nil; sky.cluster = nil; mode = 0 }
                 travel(to:i)
                 learn("Star selected",strength:0.6)
@@ -928,6 +957,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
     }
 
     func handleTouchBegan(pointPt: CGPoint, time: CFTimeInterval) -> Bool {
+        feedback.prepare()
         guard !modal else { return false }
         if directory {
             guard catalogSlider.insetBy(dx:-10,dy:-16).contains(pointPt) else { return false }
@@ -1015,6 +1045,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             if focus == .host {
                 if !began && surfacePinch.update(zoom:&sky.globe.zoom,factor:exp2(delta*1.55)) {
                     consumePinch = true
+                    pulse()
                     showOrbits()
                 }
                 render()
@@ -1025,6 +1056,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             engage("Orbit zoom")
             if o.camera.pinch(by:exp2(delta*1.55),at:point,center:o.center,extent:o.extent,
                               portrait:zoomed,maximum:o.host?.maxZoom ?? 2.4) {
+                pulse()
                 focus = .overview
                 session.prefer(.system)
             }
@@ -1044,6 +1076,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             if delta > 0 { engage("Surface zoom") }
             if surfacePinch.update(zoom:&sky.globe.zoom,factor:exp2(delta*1.55)) {
                 consumePinch = true
+                pulse()
                 returnToMap()
             }
             return
@@ -1425,11 +1458,18 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
                     fillBottom:[0.005,0.008,0.012,0],layer:.cardOverlays)
         let photo = stop?.plate
         let back = world != nil || stop != nil || selected != nil
-        if back {
-            icon(world != nil ? "exitWorld":"home",focus != .overview ? "Back to system" : "Back to map","chevron.left",12,top)
-        }
+        let title = "P A R A L L A X   A I"
         let titleX: CGFloat = back ? 63 : margin
-        fitted("P A R A L L A X   A I",titleX,top+14,13,white,.semibold,width:w-titleX-115)
+        let titleWidth = w-titleX-115
+        if back {
+            // The chevron and wordmark form one button, including for VoiceOver.
+            let width = min(titleWidth,ctx.atlas.measureWidth(text:title,role:.semibold,sizePt:13))
+            let rect = CGRect(x:12,y:top,width:titleX+width+8-12,height:46)
+            symbol("chevron.left",35,rect.midY,18,white)
+            hit(world == nil ? "home" : "exitWorld",
+                focus == .overview ? "Back to map" : "Back to system",rect)
+        }
+        fitted(title,titleX,top+14,13,white,.semibold,width:titleWidth)
         if world != nil && !autoGuide && focus == .overview {
             icon("systems","Systems","list.bullet",w-110,top)
         }
