@@ -5,8 +5,9 @@
 <h1 align="center">Parallax AI</h1>
 <p align="center">
   <strong>An AI-native universe explorer.</strong><br><br>
-  331,312 Gaia sources. One custom UIView. Zero subviews.<br>
-  An on-device AI guide that decides what to show, where to go and how to present it.<br><br>
+  331,312 real stars mapped in 3D from ESA’s Gaia space telescope data.<br>
+  One UIView. Zero subviews.<br>
+  An on-device AI agent that decides what to show, where to go and how to present it.<br><br>
   <strong>No cloud. No typing. Just tap to explore.</strong>
 </p>
 
