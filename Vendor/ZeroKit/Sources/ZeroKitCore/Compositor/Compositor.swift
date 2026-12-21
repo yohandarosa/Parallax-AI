@@ -708,7 +708,8 @@ public final class Compositor {
 
         let retainedRefs = collectRetainedRefs(scene)
         let sem = self.inflightSemaphore
-        cmdBuf.addCompletedHandler { [weak self] cb in
+        // Capture the observer for this submission before a later frame replaces it.
+        cmdBuf.addCompletedHandler { [weak self, onGpuCompleted] cb in
             _ = retainedRefs
             sem.signal()
             guard let self else { return }
@@ -718,7 +719,7 @@ public final class Compositor {
                 self._lastMetrics.gpuExecMs = gpuMs
                 self._lastMetrics.gpuTimingValid = true
                 self.metricsLock.unlock()
-                self.onGpuCompleted?(gpuMs)
+                onGpuCompleted?(gpuMs)
             } else {
                 self.metricsLock.lock()
                 self._lastMetrics.gpuTimingValid = false

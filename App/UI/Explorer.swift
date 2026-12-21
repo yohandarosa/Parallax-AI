@@ -3,6 +3,11 @@ import ZeroKitCore
 import ZeroKitIOS
 import simd
 
+// Count the explorer subtree only. UIKit owns the window and its hosting views.
+extension UIView {
+    var explorerViewCount: Int { subviews.reduce(1) { $0 + $1.explorerViewCount } }
+}
+
 final class Explorer: UIViewController, ZeroKitIOSPageController {
     private var sky: Sky!
     private var camera = Camera()
@@ -40,6 +45,15 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
     private var about = false
     #if DEBUG
     private var benchmark: FrameBenchmark?
+    private var launchBenchmark = ProcessInfo.processInfo.arguments.contains("-frameBenchmark")
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard launchBenchmark, sky != nil else { return }
+        launchBenchmark = false
+        settings = true
+        handleTap(id: "benchmark", pointPt: .zero)
+    }
     #endif
     private var settings = false
     private var focusPicker = false
@@ -699,7 +713,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
 
     func step(dt: Float, viewportPt: CGSize, safeArea: UIEdgeInsets, now: CFTimeInterval) -> Bool {
         #if DEBUG
-        if let benchmark { return benchmark.current != nil }
+        if let benchmark { return benchmark.running }
         #endif
         guard !modal, !paused else { return false }
         if !autoGuide && !directory && flight == nil &&
@@ -781,6 +795,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             render()
             return
         case "endBenchmark":
+            (viewIfLoaded as? ZeroKitIOSCanvasView)?.compositor.onGpuCompleted = nil
             if let benchmark { sky.count = benchmark.originalCount }
             benchmark = nil
             render()
@@ -1155,13 +1170,17 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
         sky.nebula.markers.removeAll(keepingCapacity:true)
         #if DEBUG
         if let benchmark, let canvas = viewIfLoaded as? ZeroKitIOSCanvasView {
-            benchmark.sample(canvas.lastMetrics, now: CACurrentMediaTime())
+            benchmark.advance(canvas, now: CACurrentMediaTime())
             if let scene = benchmark.current {
                 // Hold the view and text constant while varying the point count and glass pass.
                 sky.frame = Camera().frame(width: Float(w), height: Float(h), scale: 1)
                 sky.count = scene.count
                 let panel = CGRect(x: 12, y: bottom-142, width: w-24, height: 140)
-                if scene.glass {
+                if scene.panel == .sky {
+                    hit("endBenchmark","Cancel benchmark",CGRect(x:w-60,y:top,width:46,height:46))
+                    return
+                }
+                if scene.panel == .glass {
                     ctx.addLiquidGlass(panel,radiusPt:30,tint:[0.026,0.052,0.088,0.24],
                                        border:[0.76,0.88,1,0.25],borderWidthPt:0.65,strength:0.6,opacity:0.54)
                 } else {
@@ -1173,12 +1192,18 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
             } else {
                 sky.count = benchmark.originalCount
                 heading("Frame benchmark","endBenchmark")
-                section("POINTS     CPU P50 / P95   STEP   DRAWS",top+90)
+                section("CPU P50 / P95   ·   GPU P95   ·   STEP P95",top+80)
+                let spacing = min(58,(bottom-top-196)/5)
                 for (i,result) in benchmark.results.enumerated() {
-                    fitted(result,margin,top+125+CGFloat(i)*35,14,white,.mono,width:w-48)
+                    let y = top+109+CGFloat(i/2)*spacing
+                    let metric = i % 2 == 1
+                    fitted(result,margin,y+(metric ? spacing*0.44 : 0),metric ? 13 : 14,
+                           metric ? ice : white,.mono,width:w-48)
                 }
-                label("120 samples after 30 warmup frames",margin,top+289,14,ice)
-                label("CPU encoding and median frame interval in ms",margin,top+314,13,secondary)
+                let y = top+109+5*spacing
+                fitted(benchmark.status,margin,y,13,white,.medium,width:w-48)
+                fitted("120 samples per scene · ms · — unavailable",margin,y+23,12,secondary,.regular,width:w-48)
+                fitted("Step measures time between scene builds.",margin,y+43,12,secondary,.regular,width:w-48)
             }
             return
         }
@@ -1419,7 +1444,7 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
                 projected = sky.projectedSources()
                 let m = canvas.lastMetrics
                 let time = m.gpuTimingValid ? String(format:"GPU %.1f ms",m.gpuExecMs) : String(format:"CPU %.1f ms",m.cpuEncodeMs)
-                debugText = "\(Int(canvas.currentFPS.rounded())) FPS    \(time)    \(m.drawCalls) draws"
+                debugText = "\(Int(canvas.currentFPS.rounded())) FPS    \(time)    \(m.drawCalls) draws    Views \(canvas.explorerViewCount)"
             }
             let hud = CGRect(x:15,y:y,width:min(w-30,340),height:102)
             ctx.addRect(hud,radiusPt:12,fill:[0.008,0.017,0.023,0.9],layer:.overlay)

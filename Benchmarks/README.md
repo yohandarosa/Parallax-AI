@@ -4,22 +4,47 @@
 
 ## How much work reaches Metal?
 
-Run the **Parallax AI** scheme in Debug. From the idle home map, open **Settings** and tap the speedometer next to Close. Keep the app in the foreground. The results appear after 600 submitted frames. Close the report to restore the previous map range.
+Run **Parallax AI** in Debug. From the idle home map, open **Settings** and tap the speedometer next to Close. Alternatively, pass `-frameBenchmark` as a Debug launch argument. Keep the app in the foreground. The last scene intentionally hides the controls for about two seconds at 60 Hz. Close the report to restore the previous range.
 
-The [frame sampler](../App/Rendering/FrameBenchmark.swift) holds the camera, text and panel bounds fixed. Each scene gets 30 warmup frames and 120 measurements. The last scene swaps the glass panel for a flat rounded rectangle. Both panels use ZeroKit. The test excludes marker thumbnails, guided flights and the live diagnostics overlay.
+The [sampler](../App/Rendering/FrameBenchmark.swift) holds the camera fixed. Glass and flat panels use the same bounds, text and close button. The sky-only control keeps the ZeroKit compositor and removes the visible overlay. All five scenes exclude markers, guided flights and the live diagnostics overlay. Each scene warms up for 30 submitted frames, then records 120. An unsuccessful submission increments the skip count and contributes no sample.
 
-| Sources | Panel | Median draws | Encode p50 | Encode p95 | Median step |
-|---:|:---|---:|---:|---:|---:|
-| 310 | Glass | 11 | 0.928 ms | 1.625 ms | 16.7 ms |
-| 8,703 | Glass | 11 | 1.244 ms | 1.651 ms | 16.7 ms |
-| 331,312 | Glass | 11 | 0.894 ms | 1.338 ms | 16.7 ms |
-| 331,312 | Flat | 4 | 0.385 ms | 0.676 ms | 16.7 ms |
+### Two runs on the same simulator
 
-[Result screen](Results/simulator.png) · iPhone 18 Pro simulator · iOS 27.2 · Debug with app Swift optimization set to `-O`.
+iPhone 18 Pro simulator · iOS 27.2 · M4 Pro · Debug with app Swift optimization set to `-O`. Each pair shows **first run / repeat**. Both runs used the same scene order. The first started at launch and the second from Settings.
 
-ZeroKit reports the draw count across the whole frame. The star field consumes one point draw in every row. The glass panel added seven draws and about 0.51 ms of median CPU encoding at full range in this run.
+| Sources | Overlay | Explorer views | Draws | CPU p50 (ms) | CPU p95 (ms) | Step p95 (ms) |
+|---:|:---|---:|---:|---:|---:|---:|
+| 310 | Glass | 1 | 11 | 0.498 / 0.731 | 1.234 / 1.720 | 23.210 / 17.314 |
+| 8,703 | Glass | 1 | 11 | 0.553 / 1.218 | 1.073 / 1.999 | 16.794 / 17.324 |
+| 331,312 | Glass | 1 | 11 | 0.449 / 1.330 | 0.566 / 1.874 | 16.686 / 17.354 |
+| 331,312 | Flat | 1 | 4 | 0.243 / 0.540 | 0.463 / 0.746 | 16.734 / 17.301 |
+| 331,312 | Sky only | 1 | 1 | 0.219 / 0.404 | 0.533 / 0.678 | 16.763 / 17.334 |
 
-The [compositor](../Vendor/ZeroKit/Sources/ZeroKitCore/Compositor/Compositor.swift) times command buffer creation through commit. Scene construction, drawable acquisition and GPU completion fall outside that timer. Step measures the interval between scene builds. These simulator results cannot establish physical iPhone FPS, GPU cost, energy use or a speedup over another UI framework. Small differences between ranges may reflect scheduling noise. Use the same control on hardware to compare devices.
+[First CSV](Results/frames-simulator.csv) · [Repeat CSV](Results/frames-simulator-repeat.csv) · [Analysis script](frames.py)
+
+The **1,200 samples** agree on view and draw counts. Full-range glass added seven draws over flat, with median CPU differences of **0.206 ms** and **0.790 ms**. The timings varied enough that a single run would be misleading. A constant draw count says nothing about the cost of processing additional vertices or shaded pixels.
+
+### Reading a trace
+
+- **Views** counts the live canvas and every descendant recursively. It excludes the window, other UIKit infrastructure and accessibility elements. The Debug report shows the maximum. **Settings → Performance & AI** also shows the live count outside the benchmark.
+- **Draws** counts rendering commands reported by the [compositor](../Vendor/ZeroKit/Sources/ZeroKitCore/Compositor/Compositor.swift), including the custom backdrop. The table shows the median. Sky only measures one star draw inside ZeroKit.
+- **CPU** times Metal command buffer creation through commit. It excludes scene construction, waiting for an in-flight slot, drawable acquisition and GPU completion. The CSV records drawable wait separately.
+- **Step** measures elapsed time between scene builds. The screen can present at a different cadence. Skipped submissions and dropped display frames measure different events.
+- **GPU** uses the command buffer's own completion timestamps on device. The observer is captured at submission so late callbacks retain their frame identity. Missing or invalid timings leave an empty CSV cell. The report waits up to 0.5 seconds for late completions and only shows GPU p95 for a full set. Simulator GPU timing is intentionally omitted.
+- **p50** averages the two middle samples. **p95** takes the 114th value of 120 sorted samples.
+
+Each completed run overwrites `Library/Caches/ParallaxAI-frames.csv` in the app container and prints its path in Xcode. Copy the file before repeating. The analysis checks scene order, sample counts, the single-view invariant and sky-only draws.
+
+```bash
+python3 Benchmarks/frames.py                       # Replay both checked-in traces
+python3 Benchmarks/frames.py /path/to/frames.csv   # Inspect a new capture
+```
+
+### How to compare on a physical iPhone
+
+Use the same phone, orientation, resolution, refresh settings and build options. Let the device cool between runs. Measure at least five repetitions per variant and report each run's p50 and p95. Use Instruments with Metal System Trace for presentation and GPU work, Time Profiler for scene construction, and Allocations for memory. Record the device, OS, power mode and thermal conditions alongside the CSV.
+
+To test a framework speed claim, keep the same star shader, camera, inputs, text, visual effects and animation timeline. Build a second implementation with a UIKit or SwiftUI overlay, alternate the order of the variants, and include UI layout and compositing in the comparison. The current benchmark isolates the cost of layers **within ZeroKit**. It cannot establish a framework speedup, battery savings or sustained iPhone FPS.
 
 ## How long does a decision take?
 
