@@ -7,7 +7,7 @@
   <strong>An AI-native universe explorer.</strong><br><br>
   331,312 Gaia sources. One custom UIView. Zero subviews.<br>
   An on-device AI guide that decides what to show, where to go and how to present it.<br><br>
-  <strong>No cloud. No chatbot. Just exploration.</strong>
+  <strong>No cloud. No typing. Just tap to explore.</strong>
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <a href="Docs/Media/Parallax-TRAPPIST-1.mp4"><strong>Watch the full flight to TRAPPIST-1</strong></a> ·
+  <a href="#flight-to-trappist-1"><strong>Watch the full flight to TRAPPIST-1</strong></a> ·
   <a href="#the-on-device-ai-guide">On-device AI</a> ·
   <a href="#ios-performance-with-zerokit-and-metal">ZeroKit &amp; Metal</a> ·
   <a href="Benchmarks/README.md">Benchmarks</a> ·
@@ -31,6 +31,10 @@
   <a href="Docs/Reference.md">Field guide &amp; credits</a> ·
   <a href="#run-it">Run it</a>
 </p>
+
+## Flight to TRAPPIST-1
+
+https://github.com/user-attachments/assets/9b0adb09-4f93-43fb-8344-b9243a1a1e16
 
 ## The on-device AI guide
 
