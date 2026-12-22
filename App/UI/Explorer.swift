@@ -712,6 +712,16 @@ final class Explorer: UIViewController, ZeroKitIOSPageController {
 
     // MARK: - Frame updates
 
+    var allowsIdleFrameRate: Bool {
+        #if DEBUG
+        if benchmark != nil { return false }
+        #endif
+        return orbit && !reduced && !modal && !directory && !autoGuide && !paused
+            && selected == nil && world == nil && stop == nil && flight == nil
+            && surfacePhase == 0 && !sky.nebula.transition.closing
+            && !mapFlight.moving && mapFlight.midpoint == nil && drag == nil
+    }
+
     func step(dt: Float, viewportPt: CGSize, safeArea: UIEdgeInsets, now: CFTimeInterval) -> Bool {
         #if DEBUG
         if let benchmark { return benchmark.running }

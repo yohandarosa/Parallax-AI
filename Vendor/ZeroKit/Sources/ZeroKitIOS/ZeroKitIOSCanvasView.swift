@@ -10,6 +10,7 @@ import ZeroKitCore
 /// Thin iOS controller protocol paired with `ZeroKitIOSCanvasView` (1 UIView, 0 UIKit widgets).
 @MainActor
 public protocol ZeroKitIOSPageController: AnyObject {
+    var allowsIdleFrameRate: Bool { get }
     func step(dt: Float, viewportPt: CGSize, safeArea: UIEdgeInsets, now: CFTimeInterval) -> Bool
     func buildScene(
         ctx: RenderContext,
@@ -32,6 +33,7 @@ public protocol ZeroKitIOSPageController: AnyObject {
 }
 
 public extension ZeroKitIOSPageController {
+    var allowsIdleFrameRate: Bool { false }
     func handleTouchBegan(pointPt: CGPoint, time: CFTimeInterval) -> Bool { false }
     func handleTouchMoved(pointPt: CGPoint, time: CFTimeInterval) {}
     func handleTouchEnded(pointPt: CGPoint, time: CFTimeInterval, cancelled: Bool) {}
@@ -104,7 +106,7 @@ public final class ZeroKitIOSCanvasView: UIView, UIGestureRecognizerDelegate {
     private var displayLink: CADisplayLink?
     private var isDirty: Bool = true
     private var isRenderingFrame: Bool = false
-    private var lastTickTime: CFTimeInterval = 0
+    private var idleRate = IdleFrameRate()
     private var lastPhysicsStepTime: CFTimeInterval = 0
     private var lastActivityTime: CFTimeInterval = CACurrentMediaTime()
     private var startTime: CFTimeInterval = CACurrentMediaTime()
@@ -243,6 +245,17 @@ public final class ZeroKitIOSCanvasView: UIView, UIGestureRecognizerDelegate {
         displayLink = nil
     }
 
+    private func updateFrameRate(now: CFTimeInterval, eligible: Bool) {
+        let previous = idleRate.limit
+        idleRate.update(now: now, eligible: eligible)
+        guard previous != idleRate.limit, let link = displayLink else { return }
+        if let rate = idleRate.limit {
+            link.preferredFrameRateRange = CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)
+        } else {
+            link.preferredFrameRateRange = Self.preferredDisplayLinkRange()
+        }
+    }
+
     public func requestRender(immediateWake: Bool = false) {
         let wasIdle = isIdleSuspended
         idleReclaimWorkItem?.cancel()
@@ -250,11 +263,11 @@ public final class ZeroKitIOSCanvasView: UIView, UIGestureRecognizerDelegate {
         isDirty = true
         isIdleSuspended = false
         lastActivityTime = CACurrentMediaTime()
+        // Touch and pinch events request a render before the next display callback.
+        updateFrameRate(now: lastActivityTime, eligible: false)
         setupDisplayLinkIfNeeded()
         if let dl = displayLink, dl.isPaused {
-            let now = CACurrentMediaTime()
-            lastTickTime = now
-            lastPhysicsStepTime = now
+            lastPhysicsStepTime = lastActivityTime
             compositor.timingRing.resetPresentedBaseline()
             dl.preferredFrameRateRange = Self.preferredDisplayLinkRange()
             dl.isPaused = false
@@ -269,14 +282,14 @@ public final class ZeroKitIOSCanvasView: UIView, UIGestureRecognizerDelegate {
     @objc private func onDisplayLink(_ link: CADisplayLink) {
         guard bounds.width > 1, bounds.height > 1, !isRenderingFrame else { return }
         let now = CACurrentMediaTime()
-        let dt = lastTickTime > 0 ? Float(max(1.0 / 240.0, min(1.0 / 20.0, now - lastTickTime))) : (1.0 / 120.0)
-        lastTickTime = now
-
-        let physDt = lastPhysicsStepTime > 0 ? Float(max(1.0 / 240.0, min(1.0 / 20.0, now - lastPhysicsStepTime))) : dt
+        let physDt = lastPhysicsStepTime > 0 ? idleRate.timeStep(now - lastPhysicsStepTime) : 1.0 / 120.0
         lastPhysicsStepTime = now
 
         let ctrlAnimating = controller?.step(dt: physDt, viewportPt: bounds.size, safeArea: safeAreaInsets, now: now) ?? false
-        let needsFrame = isDirty || ctrlAnimating || (lastScene?.isAnimating ?? false)
+        let sceneAnimating = lastScene?.isAnimating ?? false
+        let needsFrame = isDirty || ctrlAnimating || sceneAnimating
+        updateFrameRate(now: now, eligible: ctrlAnimating && !sceneAnimating && !isDirty
+                        && trackedTouches.isEmpty && !isPinchActive && controller?.allowsIdleFrameRate == true)
 
         if !needsFrame {
             if (now - lastActivityTime) >= 0.45 {
@@ -335,7 +348,8 @@ public final class ZeroKitIOSCanvasView: UIView, UIGestureRecognizerDelegate {
             return false
         }
         let waitMs = (CACurrentMediaTime() - tWait0) * 1000.0
-        let expectedVsyncMs = 1000.0 / Double(max(60, window?.screen.maximumFramesPerSecond ?? 120))
+        let expectedHz = idleRate.limit ?? Float(max(60, window?.screen.maximumFramesPerSecond ?? 120))
+        let expectedVsyncMs = 1000.0 / Double(expectedHz)
         let metrics = compositor.encode(
             scene: scene,
             drawable: drawable,

@@ -3,6 +3,28 @@ import simd
 
 @main
 struct Check {
+    static func checkIdleFrameRate() {
+        var rate = IdleFrameRate()
+        for (now, expected): (Double, Float?) in [(10,nil),(12.99,nil),(13,30),(15.99,30),(16,15),(310,15)] {
+            rate.update(now: now, eligible: true)
+            precondition(rate.limit == expected)
+        }
+        let yaw = (0..<15).reduce(Float.zero) { total, _ in
+            total + StarPass.drift * rate.timeStep(1.0 / 15)
+        }
+        precondition(abs(yaw - StarPass.drift) < 0.00001)
+        precondition(rate.timeStep(5) == 0.1)
+        rate.update(now: 311, eligible: false)
+        precondition(rate.limit == nil && rate.timeStep(5) == 0.05)
+        rate.update(now: 320, eligible: true)
+        precondition(rate.limit == nil)
+        rate.update(now: 323, eligible: true)
+        precondition(rate.limit == 30)
+        rate.update(now: 324, eligible: false)
+        precondition(rate.limit == nil)
+        print("OK idle frame rate, interaction reset and sky rotation speed")
+    }
+
     static func checkGuidedArrival() {
         let start = SIMD2<Float>(0.87,0.22), center = SIMD2<Float>(0.5,0.39)
         let end = StarDisc(center:[0.54,0.41],radius:0.018,amount:1)
@@ -265,6 +287,7 @@ struct Check {
     }
 
     static func main() throws {
+        checkIdleFrameRate()
         checkGuidedArrival()
         checkStarPass()
         checkSystemTaps()
